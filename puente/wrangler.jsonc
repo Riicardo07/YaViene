@@ -3,6 +3,6 @@
   "main": "puente.js",
   "compatibility_date": "2026-12-01",
   // Los archivos de la aplicación se sirven sin gastar peticiones; el resto llega al puente.
-  "assets": { "directory": "../app/publicado/wwwroot" },
+  "assets": { "directory": "../app/publicado/wwwroot", "not_found_handling": "single-page-application" },
   "observability": { "enabled": true }
 }

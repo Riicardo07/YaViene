@@ -22,10 +22,11 @@ Personas que se mueven a diario sin coche: estudiantes, trabajadores y turistas.
 
 ## Pantallas de la primera versión
 
-1. **Cerca de mí.** Mapa con las paradas próximas de EMT, Metro y Cercanías, y buscador de paradas.
+1. **Paradas y Mapa.** Buscador por nombre o por número de poste, favoritas, paradas cercanas y un mapa con todas.
 2. **Parada.** Próximas llegadas, cada una con su etiqueta y los minutos de retraso o adelanto. Si la línea no circula: «Sin servicio hasta las 06:20».
 3. **Cumplimiento.** Cuánto se ha cumplido el horario en los últimos 30 días, por línea, parada y franja. Solo EMT y Cercanías.
-4. **Ruta.** Del origen al destino, con varias alternativas: más rápida, menos transbordos, menos caminar. Avisa en pantalla si algo cambia mientras se consulta.
+4. **Ruta.** Del origen al destino, con hora de salida o de llegada. Primero la más rápida, después la más económica y luego las demás. Avisa en pantalla si algo cambia mientras se consulta.
+5. **Ajustes.** Tema claro u oscuro, color, tamaño del texto, pantalla inicial, casa y trabajo.
 
 Si una fuente se cae, la app lo dice en la propia pantalla.
 
@@ -47,7 +48,7 @@ Si una fuente se cae, la app lo dice en la propia pantalla.
 
 ## Privacidad
 
-La ubicación se usa para buscar paradas y rutas, y no se guarda. Qué parte llega al servidor se decide en la fase 3.
+La ubicación se usa para buscar paradas y rutas, en el propio móvil, y no se guarda. Al ver el mapa, su proveedor sabe qué zona se mira; al buscar una dirección, el buscador recibe el texto ([010](decisiones/010-mapa-direcciones-y-rutas.md)). Favoritas y ajustes se guardan solo en el móvil.
 
 ## Cómo sabremos si funciona
 

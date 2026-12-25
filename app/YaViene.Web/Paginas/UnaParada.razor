@@ -1,0 +1,87 @@
+@page "/parada/{Operador}/{Id}"
+@implements IDisposable
+@inject Estado Estado
+@inject NavigationManager Ir
+
+@if (parada is null)
+{
+    <section>
+        <h1>Esa parada ya no existe</h1>
+        <p>Puede que el operador la haya cambiado. <a href="">Busca otra por su nombre o su número</a>.</p>
+    </section>
+}
+else
+{
+    <PageTitle>@parada.Parada.Nombre, YaViene</PageTitle>
+    <header class="portada parada-cabecera">
+        <a class="redondo" href="" aria-label="Volver a las paradas"><Icono Nombre="volver" /></a>
+        <div>
+            <h1>@parada.Parada.Nombre</h1>
+            <p>@Formato.Operador(Operador)@if (parada.Parada.Codigo != "") {<text>, parada <span class="poste emt">@parada.Parada.Codigo</span></text>}</p>
+        </div>
+        <button class="redondo @(favorita ? "marcada" : "")" aria-pressed="@(favorita ? "true" : "false")" aria-label="Favorita" @onclick="() => Estado.CambiarFavorita(Operador, Id)"><Icono Nombre="estrella" /></button>
+    </header>
+    <section>
+        @if (!salidas!.HorarioVigente)
+        {
+            <p class="aviso">El operador aún no ha publicado el horario de hoy.</p>
+        }
+        @if (consultado && Estado.HayTiempoReal(Operador) == false)
+        {
+            <p class="aviso">Ahora mismo no llega el tiempo real de @Formato.Operador(Operador). Estas horas son las del horario.</p>
+        }
+        <ul class="panel">
+            @foreach (var s in salidas.Salidas)
+            {
+                <FilaSalida Salida="s" />
+            }
+        </ul>
+        @if (salidas.Salidas.Count == 0)
+        {
+            <p>No hay más salidas hoy ni mañana.</p>
+        }
+        <div class="botones">
+            <button class="secundario" @onclick="() => Planear(origen: true)">Salir desde aquí</button>
+            <button class="secundario" @onclick="() => Planear(origen: false)">Cómo llegar aquí</button>
+        </div>
+        @if (Estado.HayTiempoReal(Operador) is null)
+        {
+            <p class="tenue">El Metro no publica su tiempo real: son las horas oficiales.</p>
+        }
+    </section>
+}
+
+@code {
+    [Parameter] public string Operador { get; set; } = "";
+    [Parameter] public string Id { get; set; } = "";
+
+    private readonly PeriodicTimer reloj = new(TimeSpan.FromSeconds(10));
+    private ParadaEncontrada? parada;
+    private SalidasDeParada? salidas;
+    private bool consultado;
+    private bool favorita => Estado.EsFavorita(Operador, Id);
+
+    protected override async Task OnInitializedAsync()
+    {
+        parada = BuscadorDeParadas.PorId(Estado.Horarios!, Operador, Id, Estado.Hoy);
+        if (parada is null) return;
+        salidas = Estado.Salidas(Operador, Id);
+        do
+        {
+            await Estado.Refrescar([Operador]);
+            consultado = true;
+            salidas = Estado.Salidas(Operador, Id);
+            StateHasChanged();
+        } while (await reloj.WaitForNextTickAsync());
+    }
+
+    private void Planear(bool origen)
+    {
+        var sitio = new Sitio(parada!.Parada.Nombre, parada.Parada.Punto.Lat, parada.Parada.Punto.Lon);
+        if (origen) (Estado.Origen, Estado.Destino) = (sitio, null);
+        else Estado.Destino = sitio;
+        Ir.NavigateTo("ir");
+    }
+
+    public void Dispose() => reloj.Dispose();
+}

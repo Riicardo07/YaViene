@@ -1,0 +1,34 @@
+@page "/ajustes"
+@inject Estado Estado
+
+<PageTitle>Ajustes, YaViene</PageTitle>
+<header class="portada"><h1>A tu gusto</h1></header>
+<section class="ajustes">
+    @foreach (var (titulo, grupo, opciones, valor, cambiar) in Grupos)
+    {
+        <fieldset class="opciones">
+            <legend>@titulo</legend>
+            @foreach (var (id, nombre) in opciones)
+            {
+                <label class="@(grupo == "color" ? $"color {id}" : "")"><input type="radio" name="@grupo" checked="@(valor == id)" @onchange="() => { cambiar(id); Estado.Guardar(); }" /><span>@nombre</span></label>
+            }
+        </fieldset>
+    }
+    <h2>Tus sitios</h2>
+    <p class="tenue">Aparecerán en «Cómo ir». Se guardan solo en este móvil.</p>
+    <BuscadorDeSitio Etiqueta="Casa" Elegido="Estado.Ajustes.Casa" ElegidoChanged="s => { Estado.Ajustes.Casa = s; Estado.Guardar(); }" />
+    <BuscadorDeSitio Etiqueta="Trabajo o estudios" Elegido="Estado.Ajustes.Trabajo" ElegidoChanged="s => { Estado.Ajustes.Trabajo = s; Estado.Guardar(); }" />
+    <h2>De dónde salen los datos</h2>
+    <p class="tenue">Horarios y tiempo real de EMT Málaga, Metro de Málaga y Renfe. Mapa de <a href="https://openfreemap.org">OpenFreeMap</a> y direcciones de <a href="https://photon.komoot.io">Photon</a>, con datos de © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>. YaViene no es una aplicación oficial.</p>
+    <p class="tenue">Todo se calcula en tu móvil. Solo salen de él dos cosas: la zona del mapa que miras, que recibe OpenFreeMap, y lo que escribes al buscar una dirección, que recibe Photon.</p>
+</section>
+
+@code {
+    private (string, string, (string, string)[], string, Action<string>)[] Grupos =>
+    [
+        ("Aspecto", "modo", [("auto", "Como el móvil"), ("claro", "Claro"), ("oscuro", "Oscuro")], Estado.Ajustes.Modo, v => Estado.Ajustes.Modo = v),
+        ("Color", "color", [("mar", "Mar"), ("jacaranda", "Jacaranda"), ("monte", "Gibralfaro"), ("espeto", "Espeto")], Estado.Ajustes.Color, v => Estado.Ajustes.Color = v),
+        ("Tamaño del texto", "texto", [("normal", "Normal"), ("grande", "Grande"), ("enorme", "Muy grande")], Estado.Ajustes.Texto, v => Estado.Ajustes.Texto = v),
+        ("Al abrir la aplicación", "inicio", [("", "Paradas"), ("mapa", "Mapa"), ("ir", "Cómo ir")], Estado.Ajustes.Inicio, v => Estado.Ajustes.Inicio = v),
+    ];
+}

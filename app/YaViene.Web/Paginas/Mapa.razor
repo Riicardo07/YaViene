@@ -1,0 +1,104 @@
+@page "/mapa"
+@implements IAsyncDisposable
+@inject Estado Estado
+@inject NavigationManager Ir
+
+<PageTitle>Mapa de paradas, YaViene</PageTitle>
+<h1 class="oculto">Mapa de paradas</h1>
+<div class="mapa" @ref="hueco"></div>
+@if (fallo)
+{
+    <p class="mapa-aviso aviso">El mapa necesita conexión. Mientras tanto puedes <a href="">buscar tu parada</a>.</p>
+}
+<ul class="leyenda">
+    <li class="emt">EMT</li>
+    <li class="metro">Metro</li>
+    <li class="renfe">Cercanías</li>
+</ul>
+<button class="principal mi-sitio" @onclick="() => Centrar(true)"><Icono Nombre="ubicacion" /> Dónde estoy</button>
+
+@if (parada is not null || punto is not null || Estado.ErrorDeUbicacion is not null)
+{
+    <aside class="hoja">
+        <button class="redondo" aria-label="Cerrar" @onclick="Cerrar"><Icono Nombre="cerrar" /></button>
+        @if (parada is not null)
+        {
+            <FichaParada Parada="parada" ConSalidas />
+            <button class="secundario" @onclick="() => Planear(new(parada.Parada.Nombre, parada.Parada.Punto.Lat, parada.Parada.Punto.Lon))">Cómo llegar aquí</button>
+        }
+        else if (punto is not null)
+        {
+            <strong>Punto del mapa</strong>
+            <button class="secundario" @onclick="() => Planear(punto)">Cómo llegar aquí</button>
+        }
+        else
+        {
+            <p>@Estado.ErrorDeUbicacion</p>
+        }
+    </aside>
+}
+
+@code {
+    private ElementReference hueco;
+    private IJSObjectReference? mapa;
+    private DotNetObjectReference<Mapa>? yo;
+    private ParadaEncontrada? parada;
+    private Sitio? punto;
+    private bool fallo;
+
+    private record ParadaDelMapa(string Operador, string Id, string Nombre, double Lat, double Lon);
+
+    protected override async Task OnAfterRenderAsync(bool primera)
+    {
+        if (!primera) return;
+        yo = DotNetObjectReference.Create(this);
+        await Estado.Ubicar(pedir: false);
+        var paradas = BuscadorDeParadas.Vigentes(Estado.Horarios!, Estado.Hoy)
+            .SelectMany(h => h.Paradas.Where((_, i) => h.Pasan.Contains(i)).Select(p => new ParadaDelMapa(h.Operador, p.Id, p.Nombre, p.Punto.Lat, p.Punto.Lon)));
+        try { mapa = await Estado.Js.InvokeAsync<IJSObjectReference?>("mapaDeParadas", hueco, yo, paradas, new { Lat = 36.7196, Lon = -4.4214, Zoom = 13.5 }); }
+        catch (JSException) { fallo = true; }
+        await Centrar(false);
+        StateHasChanged();
+    }
+
+    private async Task Centrar(bool pedir)
+    {
+        if (pedir) await Estado.Ubicar(pedir: true);
+        if (mapa is not null && Estado.Yo is { } p) await mapa.InvokeVoidAsync("irA", p.Lat, p.Lon);
+    }
+
+    [JSInvokable]
+    public async Task ElegirParada(string operador, string id)
+    {
+        (parada, punto) = (BuscadorDeParadas.PorId(Estado.Horarios!, operador, id, Estado.Hoy), null);
+        StateHasChanged();
+        await Estado.Refrescar([operador]);
+        StateHasChanged();
+    }
+
+    [JSInvokable]
+    public void ElegirPunto(double lat, double lon)
+    {
+        (parada, punto) = (null, new("Punto del mapa", lat, lon));
+        StateHasChanged();
+    }
+
+    private async Task Cerrar()
+    {
+        (parada, punto) = (null, null);
+        Estado.OlvidarError();
+        if (mapa is not null) await mapa.InvokeVoidAsync("quitarMarca");
+    }
+
+    private void Planear(Sitio destino)
+    {
+        Estado.Destino = destino;
+        Ir.NavigateTo("ir");
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (mapa is not null) await mapa.InvokeVoidAsync("quitar");
+        yo?.Dispose();
+    }
+}

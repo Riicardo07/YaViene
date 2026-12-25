@@ -1,0 +1,19 @@
+<svg class="icono" viewBox="0 0 24 24" aria-hidden="true">@((MarkupString)Dibujos[Nombre])</svg>
+
+@code {
+    [Parameter, EditorRequired] public string Nombre { get; set; } = "";
+
+    private static readonly Dictionary<string, string> Dibujos = new()
+    {
+        ["parada"] = "<path d='M6 21V3M6 4h11a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1H6M3 21h6'/>",
+        ["mapa"] = "<path d='M9 4 3 6.5v13L9 17l6 3 6-2.5v-13L15 7zM9 4v13M15 7v13'/>",
+        ["ruta"] = "<circle cx='6' cy='19' r='2.5'/><circle cx='18' cy='5' r='2.5'/><path d='M8.500 19H15a3.500 3.500 0 0 0 0-7H9a3.500 3.500 0 0 1 0-7h6.500'/>",
+        ["ajustes"] = "<path d='M4 7h9M17 7h3M4 17h3M11 17h9'/><circle cx='15' cy='7' r='2'/><circle cx='9' cy='17' r='2'/>",
+        ["estrella"] = "<path d='m12 3.500 2.600 5.400 5.900.8-4.300 4.100 1.100 5.900L12 16.800l-5.300 2.900 1.100-5.900-4.300-4.100 5.900-.8z'/>",
+        ["ubicacion"] = "<circle cx='12' cy='12' r='6'/><circle cx='12' cy='12' r='1.500'/><path d='M12 2v4M12 18v4M2 12h4M18 12h4'/>",
+        ["volver"] = "<path d='m15 5-7 7 7 7'/>",
+        ["cambiar"] = "<path d='M8 4v16M4.500 7.500 8 4l3.500 3.500M16 20V4M12.500 16.500 16 20l3.500-3.500'/>",
+        ["cerrar"] = "<path d='m6 6 12 12M18 6 6 18'/>",
+        ["pie"] = "<circle cx='13' cy='4' r='1.800'/><path d='m8 21 3-6-1-5 3-2 2 3 3 1M10 10l-3 1.500V14M11 15l3 2 1 4'/>",
+    };
+}

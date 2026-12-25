@@ -13,8 +13,8 @@ public class BuscadorDeParadasTests
     private void Guardar(string huella = "a", string dia = "20261224", string puerto = "Puerto")
     {
         var archivos = Minimo();
-        archivos["stops.txt"] = "stop_id,stop_name,stop_lat,stop_lon\n01,Estación María Zambrano,36.72,-4.42\n" +
-            $"02,{puerto},36.71,-4.41\n03,Avenida de la Estación,36.70,-4.40\n04,Estación - Entrada,36.70,-4.40";
+        archivos["stops.txt"] = "stop_id,stop_name,stop_lat,stop_lon,stop_code\n01,Estación María Zambrano,36.72,-4.42,103\n" +
+            $"02,{puerto},36.71,-4.41,210\n03,Avenida de la Estación,36.70,-4.40,1030\n04,Estación - Entrada,36.70,-4.40,";
         archivos["routes.txt"] = "route_id,route_short_name,route_long_name,route_type\nR1,10,Centro,3\nR2,2,Centro,3";
         archivos["trips.txt"] = "route_id,service_id,trip_id,trip_headsign\nR1,S1,V1,Puerto\nR2,S1,V2,Puerto";
         archivos["stop_times.txt"] += "\nV2,10:00:00,10:00:00,01,1\nV2,10:10:00,10:10:00,02,2\nV2,10:20:00,10:20:00,03,3";
@@ -69,5 +69,15 @@ public class BuscadorDeParadasTests
         Guardar("b", "20270301", "Puerto nuevo");
 
         Assert.Equal(["Puerto"], Nombres("puerto"));
+    }
+
+    [Fact]
+    public void Encuentra_una_parada_por_el_numero_de_su_poste()
+    {
+        Guardar();
+
+        // 02 es su identificador interno, que no se ve en la calle; 1030 solo empieza igual.
+        Assert.Equal(["Estación María Zambrano"], Nombres("103"));
+        Assert.Empty(Nombres("02"));
     }
 }

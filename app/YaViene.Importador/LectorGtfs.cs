@@ -15,7 +15,7 @@ public static class LectorGtfs
         using var zip = new ZipArchive(archivo, ZipArchiveMode.Read, leaveOpen: true);
 
         var routes = PorId(Tabla(zip, "routes.txt", f => new Route(
-                f.Obligatorio("route_id"), f["route_short_name"], f["route_long_name"], int.Parse(f.Obligatorio("route_type"))))
+                f.Obligatorio("route_id"), f["route_short_name"], f["route_long_name"], int.Parse(f.Obligatorio("route_type")), f["route_color"].ToUpperInvariant()))
             .Where(r => operador.PrefijoLineas is null || r.RouteId.StartsWith(operador.PrefijoLineas, StringComparison.Ordinal)),
             r => r.RouteId);
 
@@ -33,7 +33,7 @@ public static class LectorGtfs
 
         var usadas = stopTimes.Select(p => p.StopId).ToHashSet();
         var stops = PorId(Tabla(zip, "stops.txt", f => new Stop(
-                f.Obligatorio("stop_id"), f["stop_name"], Decimal(f.Obligatorio("stop_lat")), Decimal(f.Obligatorio("stop_lon"))))
+                f.Obligatorio("stop_id"), f["stop_name"], Decimal(f.Obligatorio("stop_lat")), Decimal(f.Obligatorio("stop_lon")), f["stop_code"]))
             .Where(s => operador.PrefijoLineas is null || usadas.Contains(s.StopId)),
             s => s.StopId);
 
@@ -52,8 +52,8 @@ public static class LectorGtfs
         void Anotar(params IEnumerable<object> campos) =>
             sha.AppendData(Encoding.UTF8.GetBytes(string.Join('\t', campos.Select(c => Convert.ToString(c, CultureInfo.InvariantCulture))) + "\n"));
 
-        foreach (var s in stops.Values.OrderBy(s => s.StopId, StringComparer.Ordinal)) Anotar(s.StopId, s.StopName, s.StopLat, s.StopLon);
-        foreach (var r in routes.Values.OrderBy(r => r.RouteId, StringComparer.Ordinal)) Anotar(r.RouteId, r.RouteShortName, r.RouteLongName, r.RouteType);
+        foreach (var s in stops.Values.OrderBy(s => s.StopId, StringComparer.Ordinal)) Anotar(s.StopId, s.StopName, s.StopLat, s.StopLon, s.StopCode);
+        foreach (var r in routes.Values.OrderBy(r => r.RouteId, StringComparer.Ordinal)) Anotar(r.RouteId, r.RouteShortName, r.RouteLongName, r.RouteType, r.RouteColor);
         foreach (var t in trips.Values.OrderBy(t => t.TripId, StringComparer.Ordinal)) Anotar(t.TripId, t.RouteId, t.ServiceId, t.TripHeadsign, t.BlockId);
         foreach (var p in stopTimes.OrderBy(p => p.TripId, StringComparer.Ordinal).ThenBy(p => p.StopSequence))
             Anotar(p.TripId, p.StopSequence, p.StopId, p.ArrivalTime, p.DepartureTime);

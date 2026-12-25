@@ -1,0 +1,122 @@
+@page "/ir"
+@inject Estado Estado
+
+<PageTitle>Cómo ir, YaViene</PageTitle>
+<header class="portada">
+    <h1>Cómo ir</h1>
+    <div class="viaje">
+        <BuscadorDeSitio Etiqueta="Desde" @bind-Elegido="Estado.Origen" />
+        <button class="redondo" type="button" aria-label="Cambiar origen y destino" @onclick="() => (Estado.Origen, Estado.Destino) = (Estado.Destino, Estado.Origen)"><Icono Nombre="cambiar" /></button>
+        <BuscadorDeSitio Etiqueta="Hasta" @bind-Elegido="Estado.Destino" />
+    </div>
+</header>
+<section>
+    <fieldset class="opciones">
+        <legend class="oculto">Cuándo</legend>
+        @foreach (var (valor, nombre) in new[] { ("ahora", "Ahora"), ("salir", "Salir a las"), ("llegar", "Llegar a las") })
+        {
+            <label><input type="radio" name="cuando" checked="@(cuando == valor)" @onchange="() => cuando = valor" /><span>@nombre</span></label>
+        }
+    </fieldset>
+    @if (cuando != "ahora")
+    {
+        <div class="cuando">
+            <label class="campo">Día <input type="date" @bind="dia" min="@Estado.Hoy.ToString("yyyy-MM-dd")" /></label>
+            <label class="campo">Hora <input type="time" @bind="hora" /></label>
+        </div>
+    }
+    <button class="principal ancho" disabled="@(Estado.Origen is null || Estado.Destino is null || calculando)" @onclick="Buscar">@(calculando ? "Calculando…" : "Ver rutas")</button>
+
+    @if (rutas is { Count: 0 })
+    {
+        <p class="aviso">No hay ninguna ruta a esa hora con EMT, Metro o Cercanías. Prueba otra hora: los buses interurbanos todavía no están.</p>
+    }
+    else if (rutas is not null)
+    {
+        <p class="oculto" role="status">@rutas.Count rutas encontradas</p>
+        <ol class="rutas">
+            @foreach (var r in rutas)
+            {
+                <li class="ruta @(r == abierta ? "abierta" : "")" @key="r">
+                    <button class="ruta-resumen" aria-expanded="@(r == abierta ? "true" : "false")" @onclick="() => abierta = r == abierta ? null : r">
+                        @if (Motivos(r) is { Length: > 0 } motivos)
+                        {
+                            <span class="motivo">@motivos</span>
+                        }
+                        <span class="ruta-horas"><strong>@r.Sale.ToString("HH:mm") a @r.Llega.ToString("HH:mm")</strong><span class="minutos">@Formato.Minutos(r.Dura)</span></span>
+                        <span class="tira">
+                            @foreach (var t in r.Tramos)
+                            {
+                                <span class="tramo @(t.APie ? "pie" : "")" style="flex-grow:@((int)Math.Max(1, (t.Llega - t.Sale).TotalMinutes));@(t.APie ? "" : $"--l:#{t.Color};color:{Formato.TextoSobre(t.Color)}")">@(t.APie ? "" : t.Linea)</span>
+                            }
+                        </span>
+                        <span class="ruta-datos">
+                            <span>@Formato.Precio(r.Precio)</span>
+                            <span>@(r.Tramos.All(t => t.APie) ? "Todo a pie" : r.Transbordos switch { 0 => "Sin transbordos", 1 => "1 transbordo", var n => $"{n} transbordos" })</span>
+                            <span>@Formato.Minutos(r.Andando) andando</span>
+                        </span>
+                    </button>
+                    @if (r == abierta)
+                    {
+                        <ol class="pasos">
+                            @foreach (var t in r.Tramos)
+                            {
+                                <li class="@(t.APie ? "pie" : "")" style="@(t.APie ? "" : $"--l:#{t.Color}")">
+                                    <time>@t.Sale.ToString("HH:mm")</time>
+                                    @if (t.APie)
+                                    {
+                                        <span>Camina @Formato.Minutos(t.Llega - t.Sale) hasta @(t.Hasta == "" ? Estado.Destino?.Nombre ?? "tu destino" : t.Hasta)</span>
+                                    }
+                                    else
+                                    {
+                                        <span><Linea Nombre="@t.Linea" Color="@t.Color" /> <strong>@t.Desde</strong>@if (t.Paradas[0].Codigo != "") {<text> </text><span class="poste emt">@t.Paradas[0].Codigo</span>}
+                                            <small>Dirección @t.Destino. @(t.Paradas.Length == 2 ? "Baja en la siguiente" : $"{t.Paradas.Length - 1} paradas"), a las @t.Llega.ToString("HH:mm"), en @t.Hasta.</small></span>
+                                    }
+                                </li>
+                            }
+                            <li class="fin"><time>@r.Llega.ToString("HH:mm")</time><strong>Llegas a @(Estado.Destino?.Nombre ?? "tu destino")</strong></li>
+                        </ol>
+                        <MapaDeRuta Ruta="r" />
+                    }
+                </li>
+            }
+        </ol>
+        <p class="tenue">Horas según el horario oficial, sin retrasos. Los paseos son aproximados y el precio es el del billete sencillo.</p>
+    }
+</section>
+
+@code {
+    private string cuando = "ahora";
+    private DateOnly dia = Estado.Hoy;
+    private TimeOnly hora = TimeOnly.FromDateTime(Estado.Ahora.DateTime);
+    private bool calculando;
+    private IReadOnlyList<Ruta>? rutas;
+    private Ruta? abierta;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (Estado.Origen is not null) return;
+        await Estado.Ubicar(pedir: false);
+        if (Estado.Yo is { } yo) Estado.Origen = new("Mi ubicación", yo.Lat, yo.Lon);
+    }
+
+    private async Task Buscar()
+    {
+        (calculando, rutas, abierta) = (true, null, null);
+        StateHasChanged();
+        await Task.Delay(20); // deja que se vea «Calculando…» antes de ocupar el procesador
+        var momento = cuando == "ahora" ? Estado.Ahora : ProximasSalidas.HoraEnMalaga(dia.ToDateTime(hora));
+        rutas = Estado.Planificador.Buscar(Estado.Origen!.Punto, Estado.Destino!.Punto, momento, cuando == "llegar");
+        calculando = false;
+    }
+
+    private string Motivos(Ruta r)
+    {
+        List<string> motivos = [];
+        if (r == rutas![0]) motivos.Add(cuando == "llegar" ? "La que sale más tarde" : "La más rápida");
+        if (r.Precio is not null && r == rutas.OrderBy(x => x.Precio ?? decimal.MaxValue).First()) motivos.Add("La más económica");
+        if (motivos.Count == 0 && rutas.All(x => x == r || x.Transbordos > r.Transbordos)) motivos.Add("Menos transbordos");
+        if (motivos.Count == 0 && rutas.All(x => x == r || x.Andando > r.Andando)) motivos.Add("La que menos se anda");
+        return motivos.Count == 2 ? "La más rápida y económica" is var m && cuando != "llegar" ? m : string.Join(" y ", motivos).Replace("y La", "y la") : string.Concat(motivos);
+    }
+}

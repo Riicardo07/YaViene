@@ -1,4 +1,172 @@
-body { font: 1rem/1.5 system-ui, sans-serif; margin: 1rem auto; max-width: 40rem; padding: 0 1rem; }
-ul { list-style: none; padding: 0; }
-button, input { font: inherit; min-height: 2.75rem; }
-#blazor-error-ui { display: none; }
+@font-face { font-family: 'Sofia Sans'; src: url(../lib/sofia/sans.woff2) format('woff2'); font-weight: 1 1000; font-display: swap; }
+@font-face { font-family: 'Sofia Condensada'; src: url(../lib/sofia/condensada.woff2) format('woff2'); font-weight: 1 1000; font-display: swap; }
+
+/* El color es de las líneas: cada una lleva el suyo oficial. Alrededor, uno solo de marca y el amarillo del poste de la parada. */
+:root {
+  --marca: #0b5a85; --sobre-marca: #fff;
+  --fondo: #e9eff3; --superficie: #fff; --tinta: #102a3a; --tenue: #4b6272; --borde: #c9d6de;
+  --poste: #ffc933; --sobre-poste: #1c1a12;
+  --emt: #0b5a85; --metro: #c8102e; --renfe: #6b2c91; --vivo: #14713d; --aviso: #fff0c2;
+  --alto-menu: calc(4rem + env(safe-area-inset-bottom));
+  color-scheme: light;
+}
+[data-color=jacaranda] { --marca: #6d489c; }
+[data-color=monte] { --marca: #28663f; }
+[data-color=espeto] { --marca: #a83c1d; }
+[data-modo=oscuro] {
+  --fondo: #0c1c27; --superficie: #152b39; --tinta: #e8f0f4; --tenue: #a3b8c4; --borde: #2c4757;
+  --emt: #5db4e6; --metro: #ff6b78; --renfe: #c795ea; --vivo: #6fd598; --aviso: #46390f;
+  color-scheme: dark;
+}
+[data-texto=grande] { font-size: 118.75%; }
+[data-texto=enorme] { font-size: 137.5%; }
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--fondo); color: var(--tinta); font: 400 1.0625rem/1.45 'Sofia Sans', system-ui, sans-serif; }
+main { padding-bottom: calc(var(--alto-menu) + 1.5rem); }
+section { max-width: 44rem; margin: 0 auto; padding: 1.25rem 1rem 0; }
+h1, h2, p, ul, ol { margin: 0; }
+h1 { font-size: 1.75rem; line-height: 1.1; font-weight: 800; }
+
+h2 { font-size: 1.25rem; font-weight: 750; margin-bottom: .625rem; }
+ul, ol { list-style: none; padding: 0; }
+a { color: inherit; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+button:disabled { cursor: default; opacity: .55; }
+:focus-visible { outline: 3px solid var(--poste); outline-offset: 2px; box-shadow: 0 0 0 2px var(--tinta); }
+/* Al cambiar de sección el foco va al título para los lectores de pantalla; no se pulsa. */
+h1:focus-visible { outline: none; box-shadow: none; }
+.oculto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.tenue, small { color: var(--tenue); }
+small { font-size: .9375rem; }
+.icono { width: 1.5rem; height: 1.5rem; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.aviso { background: var(--aviso); padding: .75rem 1rem; border-radius: .5rem; margin-bottom: 1rem; }
+
+/* Cabecera */
+.portada { background: var(--marca); color: var(--sobre-marca); padding: calc(1.25rem + env(safe-area-inset-top)) max(1rem, calc(50% - 21rem)) 1.25rem; }
+.portada > h1 { font-family: 'Sofia Condensada'; font-size: 2.75rem; font-weight: 850; margin-bottom: .75rem; }
+.portada label { display: block; margin-bottom: .375rem; }
+.parada-cabecera { display: flex; align-items: center; gap: .5rem; }
+.parada-cabecera h1 { font-size: 1.5rem; }
+.parada-cabecera > div { flex: 1; min-width: 0; }
+.redondo { width: 2.75rem; height: 2.75rem; flex: none; display: grid; place-items: center; border: 0; border-radius: 50%; background: rgb(255 255 255 / .16); color: inherit; }
+.redondo.marcada { background: var(--poste); color: var(--sobre-poste); }
+.redondo.marcada .icono { fill: currentColor; }
+
+/* Formularios */
+input[type=search], input[type=date], input[type=time] { width: 100%; min-height: 3rem; padding: .5rem .875rem; background: var(--superficie); color: var(--tinta); border: 2px solid var(--borde); border-radius: .5rem; }
+::placeholder { color: var(--tenue); opacity: 1; }
+.principal, .secundario { min-height: 3rem; padding: .5rem 1.25rem; border-radius: 1.5rem; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; gap: .5rem; }
+.principal { background: var(--marca); color: var(--sobre-marca); border: 0; }
+.secundario { background: none; border: 2px solid currentColor; }
+.ancho { width: 100%; margin: 1rem 0 1.25rem; }
+.botones { display: flex; flex-wrap: wrap; gap: .75rem; margin: 1rem 0; }
+.principal + .tenue { margin-top: .5rem; }
+.opciones { border: 0; padding: 0; margin: 0 0 1.5rem; display: flex; flex-wrap: wrap; gap: .5rem; }
+.opciones legend { font-size: 1.25rem; font-weight: 750; padding: 0; margin-bottom: .625rem; }
+.opciones label { position: relative; cursor: pointer; }
+.opciones input { position: absolute; opacity: 0; inset: 0; }
+.opciones span { display: flex; align-items: center; min-height: 2.75rem; padding: .25rem 1rem; border: 2px solid var(--borde); border-radius: 1.375rem; background: var(--superficie); font-weight: 600; }
+.opciones input:checked + span { background: var(--marca); border-color: var(--marca); color: var(--sobre-marca); }
+.opciones input:focus-visible + span { outline: 3px solid var(--poste); outline-offset: 2px; }
+.color span::before { content: ''; width: 1.125rem; height: 1.125rem; border-radius: 50%; margin-right: .5rem; background: var(--muestra); border: 2px solid #fff; }
+.color.mar { --muestra: #0b5a85; } .color.jacaranda { --muestra: #6d489c; } .color.monte { --muestra: #28663f; } .color.espeto { --muestra: #a83c1d; }
+.cuando { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; }
+.sitio { position: relative; margin-bottom: .75rem; }
+.sugerencias { position: absolute; z-index: 5; inset-inline: 0; top: 100%; margin-top: .25rem; padding: .375rem; background: var(--superficie); color: var(--tinta); border-radius: .5rem; box-shadow: 0 .5rem 1.5rem rgb(0 20 40 / .35); }
+.sugerencias button { width: 100%; min-height: 2.75rem; display: flex; align-items: center; gap: .625rem; text-align: left; background: none; border: 0; border-radius: .25rem; padding: .375rem .5rem; }
+.sugerencias button:hover { background: var(--fondo); }
+.sugerencias small { display: block; }
+.sugerencias > li.tenue { padding: .5rem; }
+
+/* Chapa de línea y número de poste */
+.linea { display: inline-grid; place-items: center; min-width: 2.25rem; height: 1.75rem; padding: .0625rem .375rem 0; border-radius: .25rem; background: var(--l); font: 800 1.25rem/1 'Sofia Condensada', sans-serif; box-shadow: inset 0 0 0 1px rgb(128 128 128 / .45); }
+.poste { display: inline-grid; place-items: center; min-width: 2.75rem; padding: .1875rem .375rem .0625rem; border-radius: .1875rem; font: 800 1.25rem/1.1 'Sofia Condensada', sans-serif; background: var(--poste); color: var(--sobre-poste); }
+.poste.metro { background: #c8102e; color: #fff; }
+.poste.renfe { background: #6b2c91; color: #fff; }
+
+/* Paradas */
+.ficha { display: flex; gap: .875rem; align-items: flex-start; padding: .875rem 0; border-top: 1px solid var(--borde); text-decoration: none; }
+h2 + .ficha { border-top: 0; padding-top: .25rem; }
+.ficha:hover strong { text-decoration: underline; }
+/* El poste de verdad: la placa arriba y el palo debajo. */
+.ficha > .poste { position: relative; margin-bottom: 1.5rem; min-width: 3.25rem; font-size: 1.375rem; }
+.ficha > .poste::after { content: ''; position: absolute; top: 100%; left: calc(50% - 2px); width: 4px; height: 1.5rem; background: var(--tenue); }
+.ficha-texto { flex: 1; min-width: 0; }
+.ficha-texto strong { font-size: 1.125rem; margin-right: .375rem; }
+.proximas, .lineas { display: flex; flex-wrap: wrap; gap: .375rem 1rem; margin-top: .375rem; }
+.lineas { gap: .375rem; }
+.proxima { display: inline-flex; align-items: center; gap: .375rem; font-weight: 650; }
+
+/* Panel de salidas */
+.salida { display: flex; flex-wrap: wrap; align-items: center; gap: .875rem; padding: .75rem 0; border-bottom: 1px solid var(--borde); }
+.salida .linea { min-width: 3rem; height: 2.375rem; font-size: 1.625rem; }
+.salida-texto { flex: 1 1 8rem; }
+.salida-texto strong { display: block; line-height: 1.25; }
+.salida-hora { margin-left: auto; text-align: right; flex: none; }
+.minutos { display: block; font: 800 2.375rem/1 'Sofia Condensada', sans-serif; font-variant-numeric: tabular-nums; }
+.minutos small { font-size: 1.25rem; font-weight: 700; color: inherit; }
+.reloj, .fiabilidad { font-size: .9375rem; color: var(--tenue); }
+.vivo { color: var(--vivo); font-weight: 700; }
+.vivo::before { content: ''; display: inline-block; width: .5rem; height: .5rem; margin-right: .375rem; border-radius: 50%; background: currentColor; }
+.estimado { color: var(--tinta); font-weight: 600; }
+.cancelada strong, .cancelada .reloj { text-decoration: line-through; }
+
+/* Mapa */
+div.mapa { position: fixed; inset: 0 0 var(--alto-menu); background: var(--fondo); }
+.leyenda { position: fixed; top: calc(.75rem + env(safe-area-inset-top)); left: .75rem; display: flex; gap: .875rem; padding: .375rem .75rem; background: var(--superficie); border-radius: .375rem; font-weight: 600; box-shadow: 0 1px 4px rgb(0 20 40 / .3); }
+.leyenda li::before { content: ''; display: inline-block; width: .75rem; height: .75rem; border-radius: 50%; margin-right: .375rem; background: var(--c); }
+.leyenda .emt { --c: var(--emt); } .leyenda .metro { --c: var(--metro); } .leyenda .renfe { --c: var(--renfe); }
+.mi-sitio { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(var(--alto-menu) + 3.25rem); box-shadow: 0 2px 8px rgb(0 20 40 / .4); white-space: nowrap; }
+.hoja { position: fixed; z-index: 2; inset-inline: 0; bottom: var(--alto-menu); max-width: 30rem; margin: 0 auto; padding: 1rem 1rem 1.25rem; background: var(--superficie); border-radius: 1rem 1rem 0 0; box-shadow: 0 -.25rem 1.25rem rgb(0 20 40 / .3); display: flex; flex-direction: column; align-items: flex-start; gap: .75rem; }
+.hoja .ficha { border: 0; padding: 0 3rem 0 0; width: 100%; }
+.hoja .redondo { position: absolute; right: .75rem; top: .75rem; background: var(--fondo); }
+.mapa-aviso { position: fixed; inset-inline: 1rem; top: 5rem; }
+.yo { width: 1.25rem; height: 1.25rem; border-radius: 50%; background: #1a73e8; border: 3px solid #fff; box-shadow: 0 0 0 1px rgb(0 0 0 / .35); }
+
+/* Rutas */
+.viaje { display: grid; grid-template-columns: 1fr auto; column-gap: .75rem; align-items: center; }
+.viaje .sitio { grid-column: 1; margin-bottom: .5rem; }
+.viaje > .redondo { grid-column: 2; grid-row: 1 / span 2; }
+.ruta { background: var(--superficie); border-radius: .75rem; margin-bottom: .75rem; overflow: hidden; }
+.ruta-resumen { display: flex; flex-direction: column; gap: .5rem; width: 100%; padding: .875rem 1rem; border: 0; background: none; text-align: left; }
+.motivo { font-weight: 750; color: var(--vivo); }
+.ruta-horas { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; font-size: 1.1875rem; }
+.ruta-horas .minutos { font-size: 2rem; }
+.tira { display: flex; gap: 3px; width: 100%; height: 1.875rem; }
+.tramo { display: grid; place-items: center; min-width: 2rem; border-radius: .25rem; background: var(--l); font: 800 1.1875rem/1 'Sofia Condensada', sans-serif; box-shadow: inset 0 0 0 1px rgb(128 128 128 / .45); }
+.tramo.pie { min-width: .75rem; box-shadow: none; background: radial-gradient(circle, var(--tenue) 2.5px, transparent 3px) left center / 10px 10px repeat-x; }
+.ruta-datos { display: flex; flex-wrap: wrap; gap: .125rem 1.25rem; color: var(--tenue); }
+.ruta-datos span:first-child { color: var(--tinta); font-weight: 700; }
+.pasos { padding: .25rem 1rem 1rem; }
+.pasos li { position: relative; display: grid; grid-template-columns: 3.25rem 1fr; gap: 1.75rem; padding-bottom: 1.125rem; }
+.pasos li::before { content: ''; position: absolute; left: 3.875rem; top: .5rem; bottom: -.5rem; width: 6px; border-radius: 3px; background: var(--l); }
+.pasos li.pie::before { background: radial-gradient(circle, var(--tenue) 2.5px, transparent 3px) center top / 6px 10px repeat-y; }
+.pasos li.fin { padding-bottom: 0; }
+.pasos li.fin::before { bottom: auto; height: 14px; width: 14px; left: calc(3.875rem - 4px); top: .3rem; border-radius: 50%; background: var(--marca); }
+.pasos time { font-weight: 700; font-variant-numeric: tabular-nums; }
+.pasos .poste { margin-left: .375rem; }
+.pasos small { display: block; margin-top: .125rem; }
+.mapa-ruta { height: 17rem; }
+
+/* Menú */
+.menu { position: fixed; z-index: 3; inset: auto 0 0; height: var(--alto-menu); padding-bottom: env(safe-area-inset-bottom); display: grid; grid-template-columns: repeat(4, 1fr); background: var(--superficie); border-top: 1px solid var(--borde); }
+.menu a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .125rem; font-size: .9375rem; font-weight: 600; color: var(--tenue); text-decoration: none; }
+.menu a.active { color: var(--tinta); box-shadow: inset 0 4px var(--marca); }
+[data-modo=oscuro] .menu a.active { box-shadow: inset 0 4px var(--poste); }
+
+@media (min-width: 60rem) {
+  :root { --alto-menu: 0px; }
+  main { margin-left: 13rem; }
+  .menu { inset: 0 auto 0 0; width: 13rem; height: auto; border: 0; border-right: 1px solid var(--borde); display: flex; flex-direction: column; padding: 1.5rem 0; }
+  .menu a { flex-direction: row; justify-content: flex-start; gap: .75rem; padding: .75rem 1.25rem; font-size: 1.0625rem; }
+  .menu a.active { box-shadow: inset 5px 0 var(--marca); }
+  [data-modo=oscuro] .menu a.active { box-shadow: inset 5px 0 var(--poste); }
+  div.mapa { left: 13rem; } .leyenda { left: 13.75rem; } .mi-sitio { left: calc(50% + 6.5rem); }
+  .hoja { left: 14rem; right: auto; margin: 0; width: 26rem; bottom: 1rem; border-radius: 1rem; }
+}
+
+#blazor-error-ui { display: none; position: fixed; z-index: 9; inset: auto 0 var(--alto-menu); padding: 1rem; background: var(--aviso); color: var(--tinta); }
+#blazor-error-ui .dismiss { float: right; cursor: pointer; }

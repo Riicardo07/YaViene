@@ -1,9 +1,9 @@
 namespace YaViene.Importador;
 
 // Los nombres de campos son los de GTFS: https://gtfs.org/documentation/schedule/reference/
-public record Stop(string StopId, string StopName, double StopLat, double StopLon);
+public record Stop(string StopId, string StopName, double StopLat, double StopLon, string StopCode);
 
-public record Route(string RouteId, string RouteShortName, string RouteLongName, int RouteType);
+public record Route(string RouteId, string RouteShortName, string RouteLongName, int RouteType, string RouteColor);
 
 public record Trip(string TripId, string RouteId, string ServiceId, string TripHeadsign, string BlockId);
 

@@ -8,11 +8,15 @@ self.addEventListener('fetch', event => event.respondWith(onFetch(event)));
 
 const cacheNamePrefix = 'offline-cache-';
 const cacheName = `${cacheNamePrefix}${self.assetsManifest.version}`;
-const offlineAssetsInclude = [ /\.dll$/, /\.pdb$/, /\.wasm/, /\.html/, /\.js$/, /\.json$/, /\.css$/, /\.woff$/, /\.png$/, /\.jpe?g$/, /\.gif$/, /\.ico$/, /\.blat$/, /\.dat$/, /\.webmanifest$/ ];
-const offlineAssetsExclude = [ /^service-worker\.js$/ ];
+const offlineAssetsInclude = [ /\.dll$/, /\.pdb$/, /\.wasm/, /\.html/, /\.m?js$/, /\.woff2$/, /\.json$/, /\.css$/, /\.woff$/, /\.png$/, /\.jpe?g$/, /\.gif$/, /\.ico$/, /\.blat$/, /\.dat$/, /\.webmanifest$/ ];
+const offlineAssetsExclude = [ /^service-worker\.js$/, /^lib\/maplibre/ ];
 
-// El horario cambia cada día sin que cambie la aplicación: siempre el último, y sin conexión o con una muy lenta, el guardado.
-async function horarios(request) {
+// El horario se publica una vez al día y vale para semanas: el guardado sirve al momento y se renueva por detrás.
+// Si ya tiene más de un día, se espera un poco al nuevo.
+const UN_DIA = 24 * 60 * 60 * 1000;
+
+async function horarios(event) {
+    const request = event.request;
     const cache = await caches.open('horarios');
     const red = fetch(request, { cache: 'no-cache' }).then(async r => {
         if (r.ok) await cache.put(request, r.clone());
@@ -20,6 +24,10 @@ async function horarios(request) {
     });
     const guardado = await cache.match(request);
     if (!guardado) return red;
+    if (Date.now() - Date.parse(guardado.headers.get('date')) < UN_DIA) {
+        event.waitUntil(red.catch(() => { }));
+        return guardado;
+    }
     const limite = new Promise(r => setTimeout(r, 3000, guardado));
     return Promise.race([red.then(r => r.ok ? r : guardado, () => guardado), limite]);
 }
@@ -39,6 +47,8 @@ async function onInstall(event) {
         .filter(asset => !offlineAssetsExclude.some(pattern => pattern.test(asset.url)))
         .map(asset => new Request(asset.url === 'index.html' ? './' : asset.url, { integrity: asset.hash, cache: 'no-cache' }));
     await caches.open(cacheName).then(cache => cache.addAll(assetsRequests));
+    // Sin esperar a que se cierren todas las pestañas, que en un móvil puede no ocurrir nunca.
+    self.skipWaiting();
 }
 
 async function onActivate(event) {
@@ -52,7 +62,7 @@ async function onActivate(event) {
 }
 
 async function onFetch(event) {
-    if (new URL(event.request.url).pathname === '/horarios.bin') return horarios(event.request);
+    if (new URL(event.request.url).pathname === '/horarios2.bin') return horarios(event);
     let cachedResponse = null;
     if (event.request.method === 'GET') {
         // For all navigation requests, try to serve index.html from cache,
