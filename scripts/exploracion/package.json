@@ -1,0 +1,7 @@
+{
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "gtfs-realtime-bindings": "^2.0.0"
+  }
+}

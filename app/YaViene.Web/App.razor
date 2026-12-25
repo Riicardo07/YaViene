@@ -1,0 +1,88 @@
+@inject HttpClient Http
+
+@* shortcut: página mínima para probar los cálculos en el móvil; las pantallas de docs/producto.md la sustituirán. *@
+<main>
+    <h1>YaViene</h1>
+    @if (horarios is null)
+    {
+        <p role="status">@(fallo ? "No se han podido cargar los horarios. Comprueba la conexión." : "Cargando horarios…")</p>
+    }
+    else
+    {
+        <label>Parada <input type="search" @bind="texto" @bind:event="oninput" @bind:after="Buscar" /></label>
+        <ul>
+            @foreach (var p in paradas)
+            {
+                <li><button @onclick="() => Elegir(p)">@p.Parada.Nombre · @string.Join(", ", p.Lineas)</button></li>
+            }
+        </ul>
+
+        @if (salidas is not null)
+        {
+            <h2>@salidas.Nombre</h2>
+            @if (!salidas.HorarioVigente)
+            {
+                <p>El operador aún no ha publicado el horario de hoy.</p>
+            }
+            <ul>
+                @foreach (var s in salidas.Salidas)
+                {
+                    <li>
+                        <strong>@s.Linea</strong> @s.Destino, @s.Hora.ToString("ddd HH:mm", Espanol)
+                        @(s.Etiqueta switch { Etiqueta.EnVivo => "En vivo", Etiqueta.Estimado => "Estimado", Etiqueta.Cancelado => "Cancelado", _ => "Según horario" })
+                        @(s.Margen is { } m ? $"±{m} min" : "")
+                    </li>
+                }
+            </ul>
+        }
+    }
+</main>
+
+@code {
+    private static readonly System.Globalization.CultureInfo Espanol = new("es-ES");
+
+    private Horario[]? horarios;
+    private bool fallo;
+    private string texto = "";
+    private IReadOnlyList<ParadaEncontrada> paradas = [];
+    private ParadaEncontrada? elegida;
+    private TiempoReal? enVivo;
+    private SalidasDeParada? salidas;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var archivo = await Http.GetByteArrayAsync("horarios.bin");
+            horarios = Archivo.Leer(archivo);
+        }
+        catch (Exception e) when (e is HttpRequestException or InvalidDataException) { fallo = true; }
+    }
+
+    private void Buscar()
+    {
+        paradas = texto.Trim().Length < 2 ? [] : BuscadorDeParadas.Buscar(horarios!, texto, null, ProximasSalidas.DiaEnMalaga(DateTimeOffset.UtcNow));
+    }
+
+    private async Task Elegir(ParadaEncontrada parada)
+    {
+        elegida = parada;
+        var vivo = enVivo = TiempoReal.Publica(parada.Operador) ? new(Http, parada.Operador) : null;
+        Calcular();
+        while (elegida == parada)
+        {
+            // El Metro no tiene tiempo real, pero las salidas que ya han pasado deben desaparecer.
+            var espera = vivo is null ? TiempoReal.Cada : await vivo.Actualizar(() => DateTimeOffset.UtcNow);
+            if (elegida != parada) return;
+            Calcular();
+            StateHasChanged();
+            await Task.Delay(espera);
+        }
+    }
+
+    private void Calcular()
+    {
+        var ahora = DateTimeOffset.UtcNow;
+        salidas = ProximasSalidas.Buscar(horarios!, elegida!.Operador, elegida.Parada.Id, ahora, enVivo?.Vigente(ahora));
+    }
+}

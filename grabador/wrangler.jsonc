@@ -1,0 +1,10 @@
+{
+  "name": "yaviene-grabador",
+  "main": "grabador.js",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": false, // sin dirección pública: solo lo ejecuta el cron
+  "preview_urls": false,
+  "triggers": { "crons": ["* * * * *"] },
+  "observability": { "enabled": true }
+}

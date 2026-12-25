@@ -1,0 +1,4 @@
+body { font: 1rem/1.5 system-ui, sans-serif; margin: 1rem auto; max-width: 40rem; padding: 0 1rem; }
+ul { list-style: none; padding: 0; }
+button, input { font: inherit; min-height: 2.75rem; }
+#blazor-error-ui { display: none; }

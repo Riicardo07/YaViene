@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="YaViene.Importador/YaViene.Importador.csproj" />
+  <Project Path="YaViene.Nucleo/YaViene.Nucleo.csproj" />
+  <Project Path="YaViene.Pruebas/YaViene.Pruebas.csproj" />
+  <Project Path="YaViene.Web/YaViene.Web.csproj" />
+</Solution>

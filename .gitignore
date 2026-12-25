@@ -1,0 +1,25 @@
+# Secretos
+.env
+.env.*
+!.env.example
+
+# Capturas y descargas de datos (se regeneran con scripts/)
+/datos/
+
+# Dependencias y compilación
+node_modules/
+.wrangler/
+bin/
+obj/
+dist/
+publicado/
+target/
+
+# Entorno local
+.idea/
+.vs/
+.vscode/
+*.log
+
+# Claves locales de Cloudflare
+.dev.vars*
