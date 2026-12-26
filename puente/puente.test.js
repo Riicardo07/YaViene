@@ -1,6 +1,6 @@
 import { test, mock } from 'node:test';
 import assert from 'node:assert/strict';
-import { responder } from './puente.js';
+import { entregarHorarios, responder } from './puente.js';
 
 let peticiones = 0;
 let respuesta;
@@ -30,4 +30,19 @@ test('si el operador falla, lo dice y vuelve a intentarlo en la siguiente petici
 
 test('solo entrega los operadores conocidos', async () => {
   for (const ruta of ['/', '/vivo/otro', '/vivo/toString', '/vivo/emt/x']) assert.equal((await responder(ruta)).status, 404);
+});
+
+test('entrega los horarios de GitHub, no los repite y, si falla, usa lo que tenga', async () => {
+  const pedir = (ahora, headers = {}) => entregarHorarios(new Request('https://x/horarios2.bin', { headers }), { ASSETS: { fetch: async () => new Response('respaldo') } }, ahora);
+  respuesta = () => new Response('Not Found', { status: 404 });
+  const respaldo = await pedir(1_000);
+  assert.equal(await respaldo.text(), 'respaldo');
+  assert.equal(respaldo.headers.get('x-respaldo'), '1');
+
+  respuesta = () => new Response('nuevos', { headers: { etag: '"a"' } });
+  assert.equal(await (await pedir(2_000)).text(), 'nuevos');
+  assert.equal((await pedir(3_000, { 'if-none-match': 'W/"a"' })).status, 304);
+
+  respuesta = () => new Response('', { status: 500 });
+  assert.equal(await (await pedir(9_000_000)).text(), 'nuevos');
 });

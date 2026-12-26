@@ -25,6 +25,7 @@
             <label class="campo">Hora <input type="time" @bind="hora" /></label>
         </div>
     }
+    <SinHorario Dia="@(cuando == "ahora" ? Estado.Hoy : dia)" />
     <button class="principal ancho" disabled="@(Estado.Origen is null || Estado.Destino is null || calculando)" @onclick="Buscar">@(calculando ? "Calculando…" : "Ver rutas")</button>
 
     @if (rutas is { Count: 0 })

@@ -24,7 +24,7 @@ Medido: los horarios completos de EMT, Metro y Cercanías ocupan **0,42 MB** com
 |---|---|---|
 | **Aplicación** (Blazor WebAssembly) | Busca paradas, calcula las salidas y verifica el tiempo real en el móvil | Archivos estáticos sin límite en Cloudflare |
 | **Horarios** | Un archivo que la aplicación guarda en el móvil | Igual |
-| **Tarea diaria** (GitHub Actions) | Descarga los horarios, los comprueba y publica el archivo | Sin límite en repositorios públicos |
+| **Tarea diaria** (GitHub Actions) | Descarga los horarios, los comprueba y deja el archivo en una release | Sin límite en repositorios públicos |
 | **Puente** (Cloudflare Workers) | Entrega al móvil lo último de EMT y Renfe, que no permiten leerlo desde una web | 100.000 peticiones al día |
 | **Grabador** (Cloudflare y Neon) | Ya funciona | 5 GB de archivos |
 

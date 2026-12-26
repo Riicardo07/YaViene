@@ -18,18 +18,20 @@ const UN_DIA = 24 * 60 * 60 * 1000;
 async function horarios(event) {
     const request = event.request;
     const cache = await caches.open('horarios');
+    const guardado = await cache.match(request);
     const red = fetch(request, { cache: 'no-cache' }).then(async r => {
+        // El respaldo del puente puede ser más antiguo que lo guardado: solo sirve si no hay nada.
+        if (guardado && (!r.ok || r.headers.has('x-respaldo'))) return guardado;
         if (r.ok) await cache.put(request, r.clone());
         return r;
     });
-    const guardado = await cache.match(request);
     if (!guardado) return red;
     if (Date.now() - Date.parse(guardado.headers.get('date')) < UN_DIA) {
         event.waitUntil(red.catch(() => { }));
         return guardado;
     }
     const limite = new Promise(r => setTimeout(r, 3000, guardado));
-    return Promise.race([red.then(r => r.ok ? r : guardado, () => guardado), limite]);
+    return Promise.race([red.catch(() => guardado), limite]);
 }
 
 // Replace with your base path if you are hosting on a subfolder. Ensure there is a trailing '/'.

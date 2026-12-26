@@ -42,6 +42,7 @@ h1:focus-visible { outline: none; box-shadow: none; }
 .tenue, small { color: var(--tenue); }
 small { font-size: .9375rem; }
 .icono { width: 1.5rem; height: 1.5rem; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+section.avisos:not(:has(.aviso)) { display: none; }
 .aviso { background: var(--aviso); padding: .75rem 1rem; border-radius: .5rem; margin-bottom: 1rem; }
 
 /* Cabecera */

@@ -10,6 +10,7 @@
     <input id="buscar" type="search" autocomplete="off" placeholder="Alameda, 103…" @bind="texto" @bind:event="oninput" @bind:after="Buscar" />
 </header>
 
+<section class="avisos"><SinHorario Dia="Estado.Hoy" /></section>
 @if (texto.Trim() != "")
 {
     <section>

@@ -1,8 +1,7 @@
 using YaViene.Importador;
 using YaViene.Nucleo;
 
-// Actualiza el archivo de horarios que descarga la aplicación. AVISO_HORARIOS es la dirección de Healthchecks.io
-// a la que se avisa de si todo ha ido bien.
+// Actualiza el archivo de horarios que descarga la aplicación. Acaba con 1 si algún operador ha fallado o su horario caduca pronto.
 if (args is not ([_] or [_, _]))
 {
     Console.Error.WriteLine("""
@@ -40,12 +39,6 @@ foreach (var operador in operadores)
 if (cambia) File.WriteAllBytes(destino, Archivo.Escribir(horarios));
 Console.WriteLine(cambia ? $"{destino}: {new FileInfo(destino).Length / 1024} KB" : "Sin cambios.");
 
-if (Environment.GetEnvironmentVariable("AVISO_HORARIOS") is { Length: > 0 } aviso)
-{
-    // El correo de Healthchecks.io enlaza a este texto. Si el aviso no llega, su alarma salta igualmente.
-    try { (await http.PostAsync(problemas.Count == 0 ? aviso : $"{aviso}/fail", new StringContent(string.Join('\n', problemas)))).EnsureSuccessStatusCode(); }
-    catch (Exception e) when (e is HttpRequestException or TaskCanceledException) { Console.Error.WriteLine("No se ha podido avisar a Healthchecks.io."); }
-}
 return problemas.Count == 0 ? 0 : 1;
 
 async Task Actualizar(Operador operador)
