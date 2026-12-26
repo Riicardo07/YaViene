@@ -1,8 +1,9 @@
-@* La chapa de una línea, con su color oficial. *@
-<span class="linea" style="--l:#@Fondo;color:@Formato.TextoSobre(Fondo)">@Nombre</span>
+@* La chapa de una línea, con su color oficial y el dibujo del vehículo: la C1 es un tren y también hay buses circulares. *@
+<span class="linea" style="--l:#@Fondo;color:@Formato.TextoSobre(Fondo)"><Icono Nombre="@Operador" /><span class="oculto">@Formato.Operador(Operador) </span>@Nombre</span>
 
 @code {
     [Parameter, EditorRequired] public string Nombre { get; set; } = "";
+    [Parameter, EditorRequired] public string Operador { get; set; } = "";
     [Parameter] public string Color { get; set; } = "";
     private string Fondo => Color.Length == 6 ? Color : "51697A";
 }

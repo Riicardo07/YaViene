@@ -60,6 +60,20 @@ public class ProximasSalidasTests
     }
 
     [Fact]
+    public void Donde_solo_se_puede_bajar_no_hay_salidas()
+    {
+        var a = Minimo();
+        a["stop_times.txt"] = "trip_id,arrival_time,departure_time,stop_id,stop_sequence,pickup_type\nV1,10:00:00,10:00:00,01,1,1\nV1,10:10:00,10:10:00,02,2,0\nV1,10:20:00,10:20:00,01,3,1";
+        List<Horario> horarios = [Actualizador.Convertir(Leer(a))];
+        SalidasDeParada En(string parada) => ProximasSalidas.Buscar(horarios, "prueba", parada, DateTimeOffset.Parse("2026-12-24T09:00:00+01:00"))!;
+
+        Assert.True(En("01").SoloBajada);
+        Assert.Empty(En("01").Salidas);
+        Assert.False(En("02").SoloBajada);
+        Assert.Single(En("02").Salidas);
+    }
+
+    [Fact]
     public void Sin_destino_publicado_usa_la_ultima_parada()
     {
         Guardar("a", ["20270108"], ["10:00:00"], destino: "");

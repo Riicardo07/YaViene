@@ -3,9 +3,15 @@
 @code {
     [Parameter, EditorRequired] public string Nombre { get; set; } = "";
 
+    private const string Bus = "<rect x='4' y='4' width='16' height='14' rx='2'/><path d='M4 11.500h16M7.500 14.800h.01M16.500 14.800h.01M7 18v2.500M17 18v2.500'/>";
+
     private static readonly Dictionary<string, string> Dibujos = new()
     {
         ["parada"] = "<path d='M6 21V3M6 4h11a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1H6M3 21h6'/>",
+        ["emt"] = Bus,
+        ["consorcio"] = Bus,
+        ["metro"] = "<circle cx='12' cy='12' r='9.500'/><path d='M7.500 16.500v-8.500l4.500 5.500 4.500-5.500v8.500'/>",
+        ["renfe"] = "<rect x='5.500' y='2.500' width='13' height='14.500' rx='4'/><path d='M5.500 10.500h13M9 13.800h.01M15 13.800h.01M9 17l-3 4.500M15 17l3 4.500'/>",
         ["mapa"] = "<path d='M9 4 3 6.5v13L9 17l6 3 6-2.5v-13L15 7zM9 4v13M15 7v13'/>",
         ["ruta"] = "<circle cx='6' cy='19' r='2.5'/><circle cx='18' cy='5' r='2.5'/><path d='M8.500 19H15a3.500 3.500 0 0 0 0-7H9a3.500 3.500 0 0 1 0-7h6.500'/>",
         ["ajustes"] = "<path d='M4 7h9M17 7h3M4 17h3M11 17h9'/><circle cx='15' cy='7' r='2'/><circle cx='9' cy='17' r='2'/>",

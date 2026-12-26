@@ -7,7 +7,8 @@ namespace YaViene.Nucleo;
 public record Salida(string Linea, string Color, string Destino, DateTimeOffset Hora, DateTimeOffset Programada, Etiqueta Etiqueta, int? Margen);
 
 /// <param name="HorarioVigente"><c>false</c> si no hay horario para hoy: una lista vacía no significa entonces que no pase nada.</param>
-public record SalidasDeParada(string Nombre, bool HorarioVigente, IReadOnlyList<Salida> Salidas);
+/// <param name="SoloBajada">Pasan vehículos, pero en ninguno se puede subir aquí.</param>
+public record SalidasDeParada(string Nombre, bool HorarioVigente, bool SoloBajada, IReadOnlyList<Salida> Salidas);
 
 public static class ProximasSalidas
 {
@@ -35,8 +36,14 @@ public static class ProximasSalidas
         // Ayer, por los viajes que siguen de madrugada (24:30); mañana, para que de noche salgan los primeros del día siguiente.
         var salidas = new[] { hoy.AddDays(-1), hoy, hoy.AddDays(1) }
             .SelectMany(dia => horarios.Para(operador, dia) is { } h ? DelDia(h, parada, dia, ahora, enVivo, cuantas) : []);
-        return new(nombre, horarios.Para(operador, hoy) is not null, [.. salidas.OrderBy(s => s.Hora).Take(cuantas)]);
+        var deHoy = horarios.Para(operador, hoy);
+        var soloBajada = deHoy is not null && Array.FindIndex(deHoy.Paradas, p => p.Id == parada) is >= 0 and var i && !deHoy.Pasan[i].Any(x => SePuedeSubir(deHoy, x));
+        return new(nombre, deHoy is not null, soloBajada, [.. salidas.OrderBy(s => s.Hora).Take(cuantas)]);
     }
+
+    /// <summary>En la última parada del viaje no se puede, y hay otras que el operador reserva para bajar.</summary>
+    private static bool SePuedeSubir(Horario h, (int Recorrido, int Posicion) x) =>
+        h.Recorridos[x.Recorrido].Pasos is var pasos && x.Posicion < pasos.Length - 1 && pasos[x.Posicion].Subir;
 
     private static IEnumerable<Salida> DelDia(Horario h, string idParada, DateOnly dia, DateTimeOffset ahora, Instantanea? enVivo, int cuantas)
     {
@@ -52,8 +59,7 @@ public static class ProximasSalidas
             .ToLookup(x => x.Viaje, x => x.Vehiculo);
 
         return h.Pasan[parada]
-            // En la última parada del viaje no se puede subir.
-            .Where(x => x.Posicion < h.Recorridos[x.Recorrido].Pasos.Length - 1)
+            .Where(x => SePuedeSubir(h, x))
             .SelectMany(x => h.Recorridos[x.Recorrido].Viajes.Select((v, i) => (Recorrido: h.Recorridos[x.Recorrido], x.Posicion, Viaje: v, Numero: (x.Recorrido, i), Programada: inicio.AddSeconds(v.Inicio + h.Recorridos[x.Recorrido].Pasos[x.Posicion].Salida))))
             .Where(c => h.Servicios[c.Viaje.Servicio].Contains(dia) && c.Programada >= desde)
             .OrderBy(c => c.Programada)

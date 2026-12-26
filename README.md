@@ -20,7 +20,7 @@ Hacen falta .NET 10 y Node. Desde `app/`:
 
 ```
 dotnet publish YaViene.Web -c Release -o publicado
-dotnet run --project YaViene.Importador -- publicado/wwwroot/horarios2.bin
+dotnet run --project YaViene.Importador -- publicado/wwwroot/horarios3.bin
 ```
 
 La segunda orden descarga los horarios de hoy. Qué comprueba antes de aceptarlos está en la [decisión 008](docs/decisiones/008-actualizacion-de-horarios.md).

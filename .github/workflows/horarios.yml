@@ -23,7 +23,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
-      ARCHIVO: horarios2.bin
+      ARCHIVO: horarios3.bin
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v7
@@ -33,7 +33,7 @@ jobs:
       - name: Compilar
         run: dotnet build app/YaViene.Importador
 
-      # Se descargan los tres horarios completos. El publicado solo sirve de respaldo si un operador falla.
+      # Se descargan los horarios completos de todos los operadores. El publicado solo sirve de respaldo si un operador falla.
       - name: Descargar los horarios
         id: horarios
         run: |
@@ -47,7 +47,7 @@ jobs:
           dotnet run --no-build --project app/YaViene.Importador -- "$ARCHIVO" || resultado=$?
           # Con 1, algún operador ha fallado y los demás están al día: se publica y la tarea falla al final.
           [ $resultado -le 1 ] || exit $resultado
-          # Empezando de cero no hay respaldo: sin los tres operadores no se publica.
+          # Empezando de cero no hay respaldo: si falta algún operador no se publica.
           [ $codigo = 200 ] || [ $resultado = 0 ]
           echo "resultado=$resultado" >> "$GITHUB_OUTPUT"
 
@@ -56,7 +56,7 @@ jobs:
         run: |
           if cmp -s antes.bin "$ARCHIVO"; then echo 'Sin cambios.'; exit 0; fi
           gh release view horarios > /dev/null 2>&1 || gh release create horarios --latest=false \
-            --title 'Horarios' --notes 'Horarios de EMT, Metro y Cercanías que usa la aplicación. Se actualizan solos.'
+            --title 'Horarios' --notes 'Horarios de EMT, Metro, Cercanías y buses interurbanos que usa la aplicación. Se actualizan solos.'
           gh release upload horarios "$ARCHIVO" --clobber
 
       # Así GitHub manda un correo aunque los demás operadores se hayan actualizado.

@@ -32,7 +32,14 @@ Málaga (prefijo `4_`): 97 líneas, 6.165 viajes, 1.329 paradas. Sin referencias
 - `trip_headsign` está vacío: el destino sale de la última parada.
 - Hay calendarios hasta 2030, así que la vigencia no indica si el dato está al día.
 
+Cómo se corrige todo esto está en la [decisión 011](../decisiones/011-buses-interurbanos.md). Además:
+
+- La longitud de «Dr. Roberto Olarra» solo ha perdido el signo menos.
+- La «V» al final del nombre marca las paradas de vuelta. La aplicación la quita.
+- A alguna parada de otra provincia le falta la posición.
+- La API tiene zonas y municipios, pero solo de 839 de las 1.329 paradas.
+
 ## Riesgos
 
-1. Mostrar buses que no existen en festivos. La API puede servir para contrastar.
+1. Mostrar buses que no existen en festivos. La API solo sirve para contrastar fechas próximas del año en curso.
 2. Sin tiempo real, estas líneas serían siempre *según horario*, y no podríamos medir si se cumple.

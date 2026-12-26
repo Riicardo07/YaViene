@@ -6,10 +6,10 @@ namespace YaViene.Nucleo;
 /// <summary>El archivo de horarios que descarga la aplicación.</summary>
 public static class Archivo
 {
-    private const int Formato = 2;
+    private const int Formato = 3;
 
     /// <summary>Lleva el formato: una aplicación antigua no debe recibir uno que no entiende.</summary>
-    public const string Nombre = "horarios2.bin";
+    public const string Nombre = "horarios3.bin";
 
     /// <param name="horarios">Los de un mismo operador, del más antiguo al más nuevo.</param>
     public static byte[] Escribir(IReadOnlyCollection<Horario> horarios)
@@ -37,6 +37,7 @@ public static class Archivo
                         // Solo la diferencia con el paso anterior: números pequeños y repetidos, que se comprimen mucho mejor.
                         w.Write7BitEncodedInt(p.Llegada - antes.Salida);
                         w.Write7BitEncodedInt(p.Salida - p.Llegada);
+                        w.Write7BitEncodedInt((p.Subir ? 1 : 0) + (p.Bajar ? 2 : 0));
                         antes = p;
                     });
                     Lista(w, r.Viajes, v => { w.Write7BitEncodedInt(v.Servicio); w.Write7BitEncodedInt(v.Inicio); });
@@ -69,7 +70,9 @@ public static class Archivo
                 {
                     var (parada, orden) = (r.Numero(), r.Numero());
                     var llegada = hora + r.Numero();
-                    pasos[i] = new(parada, orden, llegada, hora = llegada + r.Numero());
+                    hora = llegada + r.Numero();
+                    var permite = r.Numero();
+                    pasos[i] = new(parada, orden, llegada, hora, (permite & 1) != 0, (permite & 2) != 0);
                 }
                 var viajes = new Viaje[r.Numero()];
                 for (var i = 0; i < viajes.Length; i++) viajes[i] = new(r.Numero(), r.Numero());

@@ -2,7 +2,7 @@
   "name": "yaviene",
   "main": "puente.js",
   "compatibility_date": "2026-12-01",
-  // Los archivos de la aplicación se sirven sin gastar peticiones; el resto llega al puente.
-  "assets": { "directory": "../app/publicado/wwwroot", "not_found_handling": "single-page-application", "binding": "ASSETS", "run_worker_first": ["/horarios2.bin"] },
+  // Los archivos de la aplicación se sirven sin gastar peticiones; al puente solo llega lo de run_worker_first.
+  "assets": { "directory": "../app/publicado/wwwroot", "not_found_handling": "single-page-application", "binding": "ASSETS", "run_worker_first": ["/horarios3.bin", "/vivo/*"] },
   "observability": { "enabled": true }
 }

@@ -41,7 +41,7 @@ export async function responder(ruta, ahora = Date.now()) {
   });
 }
 
-const HORARIOS = '/horarios2.bin';
+const HORARIOS = '/horarios3.bin';
 const URL_HORARIOS = `https://github.com/Riicardo07/YaViene/releases/download/horarios${HORARIOS}`;
 const HORARIOS_MS = 10 * 60_000;
 let horarios;

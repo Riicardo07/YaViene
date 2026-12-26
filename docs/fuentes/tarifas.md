@@ -19,4 +19,6 @@ Consultadas el 25-12-2026. Están escritas en `app/YaViene.Nucleo/Tarifas.cs`: s
 
 ## Lo que no se calcula
 
+Los buses interurbanos: entre 1,60 € y 6,25 € según las zonas (API del Consorcio, 26-12-2026). Las rutas que los usan salen sin precio, y solo se marca otra como la más económica si cuesta como mucho 1,60 €.
+
 Tarjetas, abonos, descuentos y transbordos con tarjeta. Con la tarjeta de la EMT o la del Consorcio, la ruta más económica puede ser otra.

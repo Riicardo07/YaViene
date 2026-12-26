@@ -11,7 +11,7 @@ Comparación de los archivos del 24 y el 25-12-2026: los de Metro y Renfe son id
 
 ## Cómo funciona
 
-`dotnet run -- <archivo>` descarga los tres horarios, los valida y actualiza el archivo que usa la aplicación.
+`dotnet run -- <archivo>` descarga los horarios de cada operador, los valida y actualiza el archivo que usa la aplicación.
 
 - **La huella es de los datos, no del archivo.** La EMT genera cada día un archivo distinto con los mismos datos.
 - **Tres intentos** por archivo, a los 0, 30 y 90 segundos.
@@ -29,7 +29,7 @@ Ricardo decide el 26-12-2026 que ninguna clave se guarde en GitHub, tampoco como
 | **Tarea en el ordenador de Ricardo** | Las claves no salen de él | Si está apagado, no hay horarios nuevos |
 | **Secretos de GitHub** | Todo automático | Descartada por Ricardo |
 
-1. `horarios.yml` se ejecuta en GitHub cada día a las 4:23 (5:23 en verano). Descarga los tres horarios completos.
+1. `horarios.yml` se ejecuta en GitHub cada día a las 4:23 (5:23 en verano). Descarga los horarios completos de todos los operadores.
 2. Si algo ha cambiado, deja el archivo en la release `horarios`. Usa el permiso temporal que GitHub crea para cada ejecución.
 3. El puente lo recoge de ahí y lo recuerda 10 minutos. Si GitHub no responde, entrega el que se publicó con la aplicación.
 

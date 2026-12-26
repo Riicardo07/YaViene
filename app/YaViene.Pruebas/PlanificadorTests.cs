@@ -51,6 +51,23 @@ public class PlanificadorTests
         Assert.Equal(["A", "B"], r.Tramos[1].Paradas.Select(x => x.Id));
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Un_interurbano_no_hace_de_urbano(bool llegando)
+    {
+        var h = Operador("consorcio", ("M-110", "ABCD", 10, ["10:05"]));
+        // Al salir de Málaga (A y B) solo recoge; la gente baja en C y D.
+        var pasos = h.Recorridos[0].Pasos.Select((p, i) => p with { Subir = i < 2, Bajar = i >= 2 }).ToArray();
+        var p = new Planificador([h with { Recorridos = [h.Recorridos[0] with { Pasos = pasos }] }]);
+        string[] Lineas(double de, double a) =>
+            [.. p.Buscar(En(de), En(a), Las(llegando ? "11:00" : "10:00"), llegando).SelectMany(r => r.Tramos).Where(t => !t.APie).Select(t => t.Linea)];
+
+        Assert.Equal(["M-110"], Lineas(0, 4.5));
+        Assert.Empty(Lineas(0, 1.5));
+        Assert.Empty(Lineas(3, 4.5));
+    }
+
     [Fact]
     public void De_madrugada_usa_los_viajes_del_dia_anterior()
     {
