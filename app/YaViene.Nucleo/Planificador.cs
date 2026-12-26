@@ -74,9 +74,11 @@ public class Planificador(IReadOnlyList<Horario> horarios)
     {
         // Lo que importa es a qué hora llegas; si fijas la llegada, a qué hora tienes que salir.
         long Tarde(Ruta r) => llegando ? -r.Sale.Ticks : r.Llega.Ticks;
+        // Una ruta sin precio puede ser peor que otra que cueste menos que el mínimo; si ninguna lo tiene, decide lo demás.
+        static bool NoEsMasCara(Ruta a, Ruta b) => a.Precio is { } precio ? precio <= (b.Precio ?? Tarifas.MinimoDesconocido) : b.Precio is null;
         var utiles = rutas
             .DistinctBy(r => string.Join('|', r.Tramos.Where(t => !t.APie).Select(t => $"{t.Operador}{t.Linea}{t.Sale.Ticks}{t.Paradas[^1].Id}")))
-            .Where(r => !rutas.Any(o => o != r && Tarde(o) <= Tarde(r) && o.Precio <= r.Precio && o.Transbordos <= r.Transbordos && o.Andando <= r.Andando
+            .Where(r => !rutas.Any(o => o != r && Tarde(o) <= Tarde(r) && NoEsMasCara(o, r) && o.Transbordos <= r.Transbordos && o.Andando <= r.Andando
                 && (Tarde(o) < Tarde(r) || o.Precio < r.Precio || o.Transbordos < r.Transbordos || o.Andando < r.Andando)))
             .OrderBy(Tarde).ThenByDescending(r => r.Sale).ThenBy(r => r.Precio).ToList();
         if (utiles.MinBy(r => r.Precio ?? decimal.MaxValue) is { } barata && barata.Precio < utiles[0].Precio)
@@ -141,7 +143,7 @@ public class Planificador(IReadOnlyList<Horario> horarios)
             if (alReves)
             {
                 Array.Reverse(ids);
-                r = r with { Pasos = [.. r.Pasos.Reverse().Select(x => x with { Llegada = -x.Salida, Salida = -x.Llegada })] };
+                r = r with { Pasos = [.. r.Pasos.Reverse().Select(x => x with { Llegada = -x.Salida, Salida = -x.Llegada, Subir = x.Bajar, Bajar = x.Subir })] };
             }
             return new Servicio(h.Operador, r, h.Colores.GetValueOrDefault(r.Linea, ""), ids, [.. inicios]);
         })];
@@ -186,12 +188,12 @@ public class Planificador(IReadOnlyList<Horario> horarios)
                 for (var i = primera; i < s.Paradas.Length; i++)
                 {
                     var p = s.Paradas[i];
-                    if (viaje >= 0 && s.Inicios[viaje] + pasos[i].Llegada is var t && t < Math.Min(mejor[p], llegada))
+                    if (viaje >= 0 && pasos[i].Bajar && s.Inicios[viaje] + pasos[i].Llegada is var t && t < Math.Min(mejor[p], llegada))
                     {
                         (mejor[p], hora[p], enVehiculo[p]) = (t, t, new(s, viaje, sube, i));
                         marcadas.Add(p);
                     }
-                    if (antes[p] == Nunca) continue;
+                    if (antes[p] == Nunca || !pasos[i].Subir) continue;
                     var primero = Primero(s.Inicios, antes[p] + Colchon - pasos[i].Salida);
                     if (primero < s.Inicios.Length && (viaje < 0 || primero < viaje)) (viaje, sube) = (primero, i);
                 }

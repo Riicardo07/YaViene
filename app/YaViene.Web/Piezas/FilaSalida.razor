@@ -4,7 +4,7 @@
     var retraso = (int)Math.Round((Salida.Hora - Salida.Programada).TotalMinutes);
 }
 <li class="salida @(Salida.Etiqueta == Etiqueta.Cancelado ? "cancelada" : "")">
-    <Linea Nombre="@Salida.Linea" Color="@Salida.Color" />
+    <Linea Operador="@Operador" Nombre="@Salida.Linea" Color="@Salida.Color" />
     <div class="salida-texto">
         <strong>@Salida.Destino</strong>
         <span class="fiabilidad @Clase">
@@ -33,6 +33,7 @@
 </li>
 
 @code {
+    [Parameter, EditorRequired] public string Operador { get; set; } = "";
     [Parameter, EditorRequired] public Salida Salida { get; set; } = null!;
 
     private string Nombre => Salida.Etiqueta switch { Etiqueta.EnVivo => "En vivo", Etiqueta.Estimado => "Estimado", Etiqueta.Cancelado => "Cancelado", _ => "Según horario" };

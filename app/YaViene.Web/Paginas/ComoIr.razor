@@ -30,7 +30,7 @@
 
     @if (rutas is { Count: 0 })
     {
-        <p class="aviso">No hay ninguna ruta a esa hora con EMT, Metro o Cercanías. Prueba otra hora: los buses interurbanos todavía no están.</p>
+        <p class="aviso">No hay ninguna ruta a esa hora . Prueba otra.</p>
     }
     else if (rutas is not null)
     {
@@ -48,7 +48,7 @@
                         <span class="tira">
                             @foreach (var t in r.Tramos)
                             {
-                                <span class="tramo @(t.APie ? "pie" : "")" style="flex-grow:@((int)Math.Max(1, (t.Llega - t.Sale).TotalMinutes));@(t.APie ? "" : $"--l:#{t.Color};color:{Formato.TextoSobre(t.Color)}")">@(t.APie ? "" : t.Linea)</span>
+                                <span class="tramo @(t.APie ? "pie" : "")" style="flex-grow:@((int)Math.Max(1, (t.Llega - t.Sale).TotalMinutes));@(t.APie ? "" : $"--l:#{t.Color};color:{Formato.TextoSobre(t.Color)}")">@if (!t.APie) {<Icono Nombre="@t.Operador" /><span class="oculto">@Formato.Operador(t.Operador) </span>@t.Linea}</span>
                             }
                         </span>
                         <span class="ruta-datos">
@@ -70,8 +70,8 @@
                                     }
                                     else
                                     {
-                                        <span><Linea Nombre="@t.Linea" Color="@t.Color" /> <strong>@t.Desde</strong>@if (t.Paradas[0].Codigo != "") {<text> </text><span class="poste emt">@t.Paradas[0].Codigo</span>}
-                                            <small>Dirección @t.Destino. @(t.Paradas.Length == 2 ? "Baja en la siguiente" : $"{t.Paradas.Length - 1} paradas"), a las @t.Llega.ToString("HH:mm"), en @t.Hasta.</small></span>
+                                        <span><Linea Operador="@t.Operador" Nombre="@t.Linea" Color="@t.Color" /> <strong>@t.Desde</strong>@if (t.Paradas[0].Codigo != "") {<text> </text><span class="poste emt">@t.Paradas[0].Codigo</span>}
+                                            <small>@Formato.Operador(t.Operador) dirección @t.Destino. @(t.Paradas.Length == 2 ? "Baja en la siguiente" : $"{t.Paradas.Length - 1} paradas"), a las @t.Llega.ToString("HH:mm"), en @t.Hasta.</small></span>
                                     }
                                 </li>
                             }
@@ -115,7 +115,7 @@
     {
         List<string> motivos = [];
         if (r == rutas![0]) motivos.Add(cuando == "llegar" ? "La que sale más tarde" : "La más rápida");
-        if (r.Precio is not null && r == rutas.OrderBy(x => x.Precio ?? decimal.MaxValue).First()) motivos.Add("La más económica");
+        if (r.Precio is not null && r == rutas.MinBy(x => x.Precio ?? decimal.MaxValue) && rutas.All(x => (x.Precio ?? Tarifas.MinimoDesconocido) >= r.Precio)) motivos.Add("La más económica");
         if (motivos.Count == 0 && rutas.All(x => x == r || x.Transbordos > r.Transbordos)) motivos.Add("Menos transbordos");
         if (motivos.Count == 0 && rutas.All(x => x == r || x.Andando > r.Andando)) motivos.Add("La que menos se anda");
         return motivos.Count == 2 ? "La más rápida y económica" is var m && cuando != "llegar" ? m : string.Join(" y ", motivos).Replace("y La", "y la") : string.Concat(motivos);

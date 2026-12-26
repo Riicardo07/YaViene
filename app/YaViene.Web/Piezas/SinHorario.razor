@@ -3,7 +3,7 @@
 @* Un horario caducado o un día sin publicar no debe parecer que no pasa nada. *@
 @foreach (var o in Estado.Horarios!.Select(h => h.Operador).Distinct().Where(o => Estado.Horarios!.Para(o, Dia) is null))
 {
-    <p class="aviso">No tenemos el horario de @Formato.Operador(o) para @(Dia == Estado.Hoy ? "hoy" : "ese día"), así que no lo verás en los resultados.</p>
+    <p class="aviso">@Formato.Operador(o): falta el horario de @(Dia == Estado.Hoy ? "hoy" : "ese día"), así que no lo verás en los resultados.</p>
 }
 
 @code {

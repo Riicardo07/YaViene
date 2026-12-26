@@ -6,7 +6,8 @@ public record Parada(string Id, string Nombre, Punto Punto, string Codigo);
 /// <summary>Un paso de un recorrido, en segundos desde que el viaje sale de su primera parada.</summary>
 /// <param name="Parada">Posición en <see cref="Horario.Paradas"/>.</param>
 /// <param name="Orden">El <c>stop_sequence</c> de GTFS: la EMT identifica así la parada en el tiempo real.</param>
-public record struct PasoRelativo(int Parada, int Orden, int Llegada, int Salida);
+/// <param name="Subir">Los interurbanos no dejan bajar al salir de Málaga ni subir al volver: dentro de la ciudad no pueden hacer de urbanos.</param>
+public record struct PasoRelativo(int Parada, int Orden, int Llegada, int Salida, bool Subir = true, bool Bajar = true);
 
 /// <param name="Servicio">Posición en <see cref="Horario.Servicios"/>.</param>
 /// <param name="Inicio">Segundos desde el inicio del día de servicio (decisión 004).</param>

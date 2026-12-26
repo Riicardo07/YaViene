@@ -47,6 +47,16 @@ public class ActualizadorTests
     }
 
     [Fact]
+    public void El_archivo_conserva_donde_no_se_puede_subir_o_bajar()
+    {
+        var a = Minimo();
+        a["stop_times.txt"] = "trip_id,arrival_time,departure_time,stop_id,stop_sequence,pickup_type,drop_off_type\nV1,10:00:00,10:00:00,01,1,0,1\nV1,10:10:00,10:10:00,02,2,1,0";
+        var pasos = Archivo.Leer(Archivo.Escribir([Actualizador.Convertir(Leer(a))]))[0].Recorridos[0].Pasos;
+
+        Assert.Equal([(true, false), (false, true)], pasos.Select(p => (p.Subir, p.Bajar)));
+    }
+
+    [Fact]
     public void Detecta_un_dia_que_se_queda_con_menos_de_la_mitad_de_viajes()
     {
         Assert.Null(Actualizador.CambioBrusco([], Con(1, "20270108"), Hoy)); // aún no hay con qué comparar

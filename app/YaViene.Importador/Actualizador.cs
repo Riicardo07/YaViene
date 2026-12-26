@@ -21,7 +21,7 @@ public static class Actualizador
                     Linea: g.Routes[viaje.RouteId].RouteShortName,
                     // Renfe no publica el destino.
                     Destino: viaje.TripHeadsign != "" ? viaje.TripHeadsign : g.Stops[orden[^1].StopId].StopName,
-                    Pasos: orden.Select(p => new PasoRelativo(numeroDeParada[p.StopId], p.StopSequence, p.ArrivalTime - inicio, p.DepartureTime - inicio)).ToArray(),
+                    Pasos: orden.Select(p => new PasoRelativo(numeroDeParada[p.StopId], p.StopSequence, p.ArrivalTime - inicio, p.DepartureTime - inicio, p.PickUp, p.DropOff)).ToArray(),
                     Viaje: new Viaje(numeroDeServicio[viaje.ServiceId], inicio),
                     Codigo: new Codigo(viaje.TripId, viaje.BlockId));
             })

@@ -19,6 +19,10 @@
         {
             <FichaParada @key="(p.Operador, p.Parada.Id)" Parada="p" />
         }
+        @if (encontradas.Count == cuantas)
+        {
+            <button class="secundario" @onclick="VerMas">Ver más paradas</button>
+        }
         @if (encontradas.Count == 0)
         {
             <p>Ninguna parada se llama así ni tiene ese número. El número está en el poste de las paradas de la EMT.</p>
@@ -55,6 +59,7 @@ else
 @code {
     private readonly PeriodicTimer reloj = new(TimeSpan.FromSeconds(10));
     private string texto = "";
+    private int cuantas;
     private bool ubicando;
     private IReadOnlyList<ParadaEncontrada> encontradas = [], cercanas = [], favoritas = [];
 
@@ -72,7 +77,13 @@ else
         } while (await reloj.WaitForNextTickAsync());
     }
 
-    private void Buscar() => encontradas = BuscadorDeParadas.Buscar(Estado.Horarios!, texto, Estado.Yo, Estado.Hoy);
+    private void Buscar()
+    {
+        cuantas = 0;
+        VerMas();
+    }
+
+    private void VerMas() => encontradas = BuscadorDeParadas.Buscar(Estado.Horarios!, texto, Estado.Yo, Estado.Hoy, cuantas += 20);
 
     private async Task Ubicar()
     {

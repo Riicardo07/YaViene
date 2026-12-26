@@ -8,6 +8,12 @@ public static class Tarifas
 {
     private const decimal Emt = 1.40m, EmtAeropuerto = 4.00m, Metro = 1.35m;
 
+    /// <summary>
+    /// Lo que cuesta como poco lo que no sabemos calcular: el interurbano más barato.
+    /// shortcut: el del Consorcio depende de las zonas, que no están en su GTFS; se pueden sacar de su API.
+    /// </summary>
+    public const decimal MinimoDesconocido = 1.60m;
+
     private static readonly Dictionary<string, int> ZonaDeCercanias = new()
     {
         ["54517"] = 0, ["54500"] = 0, // Centro y María Zambrano

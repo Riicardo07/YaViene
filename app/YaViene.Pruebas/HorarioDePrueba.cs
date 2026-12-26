@@ -14,7 +14,7 @@ internal static class HorarioDePrueba
         ["calendar_dates.txt"] = "service_id,date,exception_type\nS1,20261224,1",
     };
 
-    public static Gtfs Leer(Dictionary<string, string> archivos, string? prefijo = null)
+    public static Gtfs Leer(Dictionary<string, string> archivos, string? prefijo = null, bool consorcio = false)
     {
         var memoria = new MemoryStream();
         using (var zip = new ZipArchive(memoria, ZipArchiveMode.Create, leaveOpen: true))
@@ -24,6 +24,6 @@ internal static class HorarioDePrueba
                 w.Write(texto);
             }
         memoria.Position = 0;
-        return LectorGtfs.Leer(new Operador("prueba", prefijo), memoria);
+        return LectorGtfs.Leer(new Operador("prueba", prefijo, EsConsorcio: consorcio), memoria, new DateOnly(2026, 12, 26));
     }
 }

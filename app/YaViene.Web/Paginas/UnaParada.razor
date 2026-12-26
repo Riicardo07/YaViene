@@ -17,7 +17,7 @@ else
         <a class="redondo" href="" aria-label="Volver a las paradas"><Icono Nombre="volver" /></a>
         <div>
             <h1>@parada.Parada.Nombre</h1>
-            <p>@Formato.Operador(Operador)@if (parada.Parada.Codigo != "") {<text>, parada <span class="poste emt">@parada.Parada.Codigo</span></text>}</p>
+            <p><Icono Nombre="@Operador" /> @Formato.Operador(Operador)@if (parada.Parada.Codigo != "") {<text>, parada <span class="poste emt">@parada.Parada.Codigo</span></text>}</p>
         </div>
         <button class="redondo @(favorita ? "marcada" : "")" aria-pressed="@(favorita ? "true" : "false")" aria-label="Favorita" @onclick="() => Estado.CambiarFavorita(Operador, Id)"><Icono Nombre="estrella" /></button>
     </header>
@@ -33,12 +33,12 @@ else
         <ul class="panel">
             @foreach (var s in salidas.Salidas)
             {
-                <FilaSalida Salida="s" />
+                <FilaSalida Operador="@Operador" Salida="s" />
             }
         </ul>
         @if (salidas.Salidas.Count == 0)
         {
-            <p>No hay más salidas hoy ni mañana.</p>
+            <p>@(salidas.SoloBajada ? "Esta parada es solo para bajar: aquí no se puede subir." : "No hay más salidas hoy ni mañana.")</p>
         }
         <div class="botones">
             <button class="secundario" @onclick="() => Planear(origen: true)">Salir desde aquí</button>
@@ -46,7 +46,7 @@ else
         </div>
         @if (Estado.HayTiempoReal(Operador) is null)
         {
-            <p class="tenue">El Metro no publica su tiempo real: son las horas oficiales.</p>
+            <p class="tenue">@(Operador == "metro" ? "El Metro" : "El Consorcio de Transporte") no publica su tiempo real: son las horas oficiales.@(Operador == "consorcio" ? " En las fiestas locales pueden cambiar." : "")</p>
         }
     </section>
 }

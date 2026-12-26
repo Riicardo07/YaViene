@@ -6,7 +6,7 @@ if (args is not ([_] or [_, _]))
 {
     Console.Error.WriteLine("""
         Uso: dotnet run -- <archivo>             Actualiza el archivo con los horarios que publican hoy los operadores.
-             dotnet run -- <archivo> <carpeta>   Igual, con los emt.zip, metro.zip y renfe.zip de la carpeta y aunque el cambio sea brusco.
+             dotnet run -- <archivo> <carpeta>   Igual, con los zip de la carpeta (emt.zip, metro.zip, renfe.zip y consorcio.zip) y aunque el cambio sea brusco.
         """);
     return 2;
 }
@@ -18,6 +18,8 @@ Operador[] operadores =
     new("emt", Url: "https://datosabiertos.malaga.eu/recursos/transporte/EMT/lineasYHorarios/google_transit_txt.zip"),
     new("metro", Url: "https://metromalaga.es/GTFS/GTFS_METRO_MALAGA.zip"),
     new("renfe", PrefijoLineas: "32T", Url: "https://ssl.renfe.com/ftransit/Fichero_CER_FOMENTO/fomento_transit.zip"),
+    // El de los nueve consorcios andaluces: el 4 es el de Málaga.
+    new("consorcio", PrefijoLineas: "4_", Url: "https://api.ctan.es/v1/datos/UNIFICADO/gtfs.zip", EsConsorcio: true),
 ];
 var hoy = ProximasSalidas.DiaEnMalaga(DateTimeOffset.UtcNow);
 var problemas = new List<string>();
@@ -44,7 +46,7 @@ return problemas.Count == 0 ? 0 : 1;
 async Task Actualizar(Operador operador)
 {
     var bytes = carpeta is null ? await Descargas.Descargar(http, operador.Url!) : File.ReadAllBytes(Path.Combine(carpeta, $"{operador.Id}.zip"));
-    var gtfs = LectorGtfs.Leer(operador, new MemoryStream(bytes));
+    var gtfs = LectorGtfs.Leer(operador, new MemoryStream(bytes), hoy);
     Console.WriteLine($"{operador.Id}: {gtfs.Routes.Count} líneas, {gtfs.Stops.Count} paradas, {gtfs.Trips.Count} viajes, {gtfs.StopTimes.Count} horas de paso");
     var (errores, avisos) = Validador.Validar(gtfs);
     foreach (var a in avisos) Console.WriteLine($"  AVISO: {a}");

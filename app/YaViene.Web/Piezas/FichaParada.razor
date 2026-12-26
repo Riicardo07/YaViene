@@ -2,25 +2,26 @@
 
 @* Una parada en una lista: su número, sus líneas y lo próximo que pasa. *@
 <a class="ficha" href="parada/@Parada.Operador/@Uri.EscapeDataString(Parada.Parada.Id)">
-    <span class="poste @Parada.Operador">@(Parada.Parada.Codigo != "" ? Parada.Parada.Codigo : Parada.Operador == "metro" ? "Metro" : "Tren")</span>
+    <Poste Parada="Parada" />
     <span class="ficha-texto">
         <strong>@Parada.Parada.Nombre</strong>
-        @if (Parada.Metros is { } m)
-        {
-            <span class="tenue">a @Formato.Metros(m)</span>
-        }
+        <span class="tenue modo">@Formato.Operador(Parada.Operador)@(Parada.Metros is { } m ? $", a {Formato.Metros(m)}" : "")</span>
         @if (proximas.Count > 0)
         {
             <span class="proximas">
                 @foreach (var s in proximas)
                 {
-                    <span class="proxima"><Linea Nombre="@s.Linea" Color="@s.Color" /> @Falta(s)</span>
+                    <span class="proxima"><Linea Operador="@Parada.Operador" Nombre="@s.Linea" Color="@s.Color" /> @Falta(s)</span>
                 }
             </span>
         }
+        else if (soloBajada)
+        {
+            <span class="tenue">Solo para bajar.</span>
+        }
         else
         {
-            <span class="lineas">@foreach (var l in Parada.Lineas) {<Linea Nombre="@l" Color="@Color(l)" />}</span>
+            <span class="lineas">@foreach (var l in Parada.Lineas) {<Linea Operador="@Parada.Operador" Nombre="@l" Color="@Color(l)" />}</span>
         }
     </span>
 </a>
@@ -31,9 +32,15 @@
     [Parameter] public bool ConSalidas { get; set; }
 
     private IReadOnlyList<Salida> proximas = [];
+    private bool soloBajada;
 
-    protected override void OnParametersSet() =>
-        proximas = ConSalidas ? [.. Estado.Salidas(Parada.Operador, Parada.Parada.Id, 6)!.Salidas.Where(s => s.Etiqueta != Etiqueta.Cancelado).DistinctBy(s => s.Linea).Take(3)] : [];
+    protected override void OnParametersSet()
+    {
+        if (!ConSalidas) return;
+        var salidas = Estado.Salidas(Parada.Operador, Parada.Parada.Id, 6)!;
+        soloBajada = salidas.SoloBajada;
+        proximas = [.. salidas.Salidas.Where(s => s.Etiqueta != Etiqueta.Cancelado).DistinctBy(s => s.Linea).Take(3)];
+    }
 
     private static string Falta(Salida s) => (s.Hora - Estado.Ahora).TotalMinutes switch { < 1 => "ya", < 60 and var m => $"{(int)m} min", _ => $"{s.Hora:HH:mm}" };
     private string Color(string linea) => Estado.Horarios!.Last(h => h.Operador == Parada.Operador).Colores.GetValueOrDefault(linea, "");

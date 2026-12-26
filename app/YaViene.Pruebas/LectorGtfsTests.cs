@@ -34,7 +34,7 @@ public class LectorGtfsTests
         a["routes.txt"] = "route_id,route_short_name,route_long_name,route_type   \n32T1  ,C1  ,Fuengirola   ,2   \n10T1,C1,Madrid,2";
         a["trips.txt"] = "route_id,service_id,trip_id,trip_headsign\n32T1,S1,V1,   \n10T1,S1,V2,";
         a["stop_times.txt"] += "\nV2,10:00:00,10:00:00,99,1";
-        a["stops.txt"] += "\n99,Atocha,40.4,-3.69";
+        a["stops.txt"] += "\n99,Atocha,,"; // sin posición: no es de Málaga y no debe molestar
 
         var h = Leer(a, prefijo: "32T");
 

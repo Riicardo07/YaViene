@@ -1,0 +1,6 @@
+@* La placa de la parada: su número o, si el operador no los usa, el dibujo de lo que para ahí. *@
+<span class="poste @Parada.Operador">@if (Parada.Parada.Codigo != "") {@Parada.Parada.Codigo} else {<Icono Nombre="@Parada.Operador" />}</span>
+
+@code {
+    [Parameter, EditorRequired] public ParadaEncontrada Parada { get; set; } = null!;
+}

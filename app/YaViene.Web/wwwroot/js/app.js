@@ -77,21 +77,21 @@ export async function mapaDeParadas(elemento, pagina, paradas, centro) {
   if (!elemento.isConnected) { mapa.remove(); return null; }
   const { Marker } = await cargarMapa();
   mapa.addSource('paradas', { type: 'geojson', data: coleccion(paradas.map((p) => punto(p.lat, p.lon, p))) });
-  const color = ['match', ['get', 'operador'], 'metro', token('--metro'), 'renfe', token('--renfe'), token('--emt')];
-  const grande = ['==', ['get', 'operador'], 'emt'];
+  const color = ['match', ['get', 'operador'], 'metro', token('--metro'), 'renfe', token('--renfe'), 'consorcio', token('--consorcio'), token('--emt')];
+  const pequena = ['in', ['get', 'operador'], ['literal', ['emt', 'consorcio']]]; // las de bus son muchas
   mapa.addLayer({
     id: 'paradas', type: 'circle', source: 'paradas',
-    layout: { 'circle-sort-key': ['case', grande, 0, 1] },
+    layout: { 'circle-sort-key': ['case', pequena, 0, 1] },
     paint: {
       'circle-color': color,
       'circle-stroke-color': token('--superficie'),
       'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 11, 0.5, 15, 2],
-      'circle-radius': ['interpolate', ['linear'], ['zoom'], 10, ['case', grande, 1.5, 4], 14, ['case', grande, 5, 9], 17, ['case', grande, 10, 14]],
+      'circle-radius': ['interpolate', ['linear'], ['zoom'], 10, ['case', pequena, 1.5, 4], 14, ['case', pequena, 5, 9], 17, ['case', pequena, 10, 14]],
     },
   });
   mapa.addLayer({
     id: 'nombres', type: 'symbol', source: 'paradas', minzoom: 12,
-    filter: ['step', ['zoom'], ['!=', ['get', 'operador'], 'emt'], 15, true],
+    filter: ['step', ['zoom'], ['!', pequena], 15, true],
     layout: { 'text-field': ['get', 'nombre'], 'text-font': ['Noto Sans Regular'], 'text-size': 12, 'text-offset': [0, 1.2], 'text-anchor': 'top', 'text-max-width': 9 },
     paint: { 'text-color': token('--tinta'), 'text-halo-color': token('--superficie'), 'text-halo-width': 1.5 },
   });

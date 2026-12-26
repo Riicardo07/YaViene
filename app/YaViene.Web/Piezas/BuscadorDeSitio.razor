@@ -21,7 +21,7 @@
             @foreach (var p in paradas)
             {
                 <li><button type="button" @onclick="() => Elegir(new(p.Parada.Nombre, p.Parada.Punto.Lat, p.Parada.Punto.Lon))">
-                    <span class="poste @p.Operador">@(p.Parada.Codigo != "" ? p.Parada.Codigo : p.Operador == "metro" ? "Metro" : "Tren")</span> @p.Parada.Nombre
+                    <Poste Parada="p" /> <span>@p.Parada.Nombre<small>@Formato.Operador(p.Operador)</small></span>
                 </button></li>
             }
             @foreach (var s in sitios)

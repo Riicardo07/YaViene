@@ -14,7 +14,7 @@ public static class Formato
     public static string Hora(DateTimeOffset hora) => DateOnly.FromDateTime(hora.DateTime) == Estado.Hoy
         ? $"{hora:HH:mm}" : $"{Textos.DiaDeLaSemana(DateOnly.FromDateTime(hora.DateTime))} {hora:HH:mm}";
 
-    public static string Operador(string id) => id switch { "emt" => "Autobús EMT", "metro" => "Metro", "renfe" => "Cercanías", _ => id };
+    public static string Operador(string id) => id switch { "emt" => "Bus EMT", "metro" => "Metro", "renfe" => "Cercanías", "consorcio" => "Bus interurbano", _ => id };
 
     /// <summary>Negro o blanco, el que mejor se lea: algunos colores oficiales vienen con un texto que no se distingue.</summary>
     public static string TextoSobre(string color)

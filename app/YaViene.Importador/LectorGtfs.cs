@@ -10,7 +10,7 @@ public static class LectorGtfs
     private static readonly string[] Dias =
         ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"]; // orden de DayOfWeek
 
-    public static Gtfs Leer(Operador operador, Stream archivo)
+    public static Gtfs Leer(Operador operador, Stream archivo, DateOnly hoy)
     {
         using var zip = new ZipArchive(archivo, ZipArchiveMode.Read, leaveOpen: true);
 
@@ -25,20 +25,31 @@ public static class LectorGtfs
             .Where(t => operador.PrefijoLineas is null || routes.ContainsKey(t.RouteId)),
             t => t.TripId);
 
+        var (fechas, anadidas) = Fechas(zip, trips.Values.Select(t => t.ServiceId).ToHashSet());
+        if (operador.EsConsorcio)
+        {
+            fechas = Festivos.Corregir(fechas, anadidas, trips.Values.GroupBy(t => t.RouteId).Select(l => l.Select(t => t.ServiceId).Distinct()), hoy);
+            // Incluye los de temporadas que ya han acabado o aún están lejos.
+            foreach (var t in trips.Values.Where(t => !fechas.ContainsKey(t.ServiceId)).ToList()) trips.Remove(t.TripId);
+        }
+
         var stopTimes = Tabla(zip, "stop_times.txt", f => new StopTime(
                 f.Obligatorio("trip_id"), int.Parse(f.Obligatorio("stop_sequence")), f.Obligatorio("stop_id"),
-                Segundos(f.Obligatorio("arrival_time")), Segundos(f.Obligatorio("departure_time"))))
+                Segundos(f.Obligatorio("arrival_time")), Segundos(f.Obligatorio("departure_time")), f["pickup_type"] != "1", f["drop_off_type"] != "1"))
             .Where(p => operador.PrefijoLineas is null || trips.ContainsKey(p.TripId))
             .ToList();
 
         var usadas = stopTimes.Select(p => p.StopId).ToHashSet();
-        var stops = PorId(Tabla(zip, "stops.txt", f => new Stop(
-                f.Obligatorio("stop_id"), f["stop_name"], Decimal(f.Obligatorio("stop_lat")), Decimal(f.Obligatorio("stop_lon")), f["stop_code"]))
-            .Where(s => operador.PrefijoLineas is null || usadas.Contains(s.StopId)),
-            s => s.StopId);
+        // Se descartan antes de leerlas: a una parada de otra provincia puede faltarle hasta la posición.
+        var stops = PorId(Tabla(zip, "stops.txt", f => operador.PrefijoLineas is not null && !usadas.Contains(f["stop_id"]) ? null : new Stop(
+                f.Obligatorio("stop_id"), Nombre(f["stop_name"]), Decimal(f.Obligatorio("stop_lat")), Longitud(Decimal(f.Obligatorio("stop_lon"))), f["stop_code"]))
+            .OfType<Stop>(), s => s.StopId);
 
-        var fechas = Fechas(zip);
         return new Gtfs(operador, CalcularHuella(stops, routes, trips, stopTimes, fechas), stops, routes, trips, stopTimes, fechas);
+
+        // El Consorcio marca con una V las paradas de vuelta y ha publicado alguna longitud sin el signo, que aquí es siempre negativo.
+        string Nombre(string nombre) => operador.EsConsorcio && nombre.EndsWith(" V", StringComparison.Ordinal) ? nombre[..^2].TrimEnd() : nombre;
+        double Longitud(double grados) => operador.EsConsorcio ? -Math.Abs(grados) : grados;
     }
 
     /// <summary>
@@ -56,7 +67,7 @@ public static class LectorGtfs
         foreach (var r in routes.Values.OrderBy(r => r.RouteId, StringComparer.Ordinal)) Anotar(r.RouteId, r.RouteShortName, r.RouteLongName, r.RouteType, r.RouteColor);
         foreach (var t in trips.Values.OrderBy(t => t.TripId, StringComparer.Ordinal)) Anotar(t.TripId, t.RouteId, t.ServiceId, t.TripHeadsign, t.BlockId);
         foreach (var p in stopTimes.OrderBy(p => p.TripId, StringComparer.Ordinal).ThenBy(p => p.StopSequence))
-            Anotar(p.TripId, p.StopSequence, p.StopId, p.ArrivalTime, p.DepartureTime);
+            Anotar(p.TripId, p.StopSequence, p.StopId, p.ArrivalTime, p.DepartureTime, p.PickUp, p.DropOff);
         foreach (var servicio in trips.Values.Select(t => t.ServiceId).Distinct().Where(fechas.ContainsKey).Order(StringComparer.Ordinal))
             Anotar(fechas[servicio].Select(d => (object)d.DayNumber).Prepend(servicio));
         return Convert.ToHexStringLower(sha.GetHashAndReset());
@@ -74,25 +85,30 @@ public static class LectorGtfs
         return h * 3600 + m * 60 + s;
     }
 
-    /// <summary>Días en que circula cada servicio: los de calendar.txt, más o menos las excepciones de calendar_dates.txt.</summary>
-    private static Dictionary<string, SortedSet<DateOnly>> Fechas(ZipArchive zip)
+    /// <summary>Días en que circula cada servicio: los de calendar.txt, más o menos las excepciones de calendar_dates.txt. Aparte, las añadidas.</summary>
+    private static (Dictionary<string, SortedSet<DateOnly>>, HashSet<(string, DateOnly)>) Fechas(ZipArchive zip, HashSet<string> servicios)
     {
+        var anadidas = new HashSet<(string, DateOnly)>();
         var fechas = new Dictionary<string, SortedSet<DateOnly>>();
         SortedSet<DateOnly> De(string servicio) =>
             fechas.TryGetValue(servicio, out var f) ? f : fechas[servicio] = [];
 
         foreach (var (servicio, desde, hasta, circula) in Tabla(zip, "calendar.txt", f => (
                      f.Obligatorio("service_id"), Fecha(f.Obligatorio("start_date")), Fecha(f.Obligatorio("end_date")),
-                     Dias.Select(d => f.Obligatorio(d) == "1").ToArray()), opcional: true))
+                     Dias.Select(d => f.Obligatorio(d) == "1").ToArray()), opcional: true).Where(c => servicios.Contains(c.Item1)))
             for (var dia = desde; dia <= hasta; dia = dia.AddDays(1))
                 if (circula[(int)dia.DayOfWeek]) De(servicio).Add(dia);
 
         foreach (var (servicio, dia, tipo) in Tabla(zip, "calendar_dates.txt", f => (
-                     f.Obligatorio("service_id"), Fecha(f.Obligatorio("date")), f.Obligatorio("exception_type")), opcional: true))
-            if (tipo == "1") De(servicio).Add(dia);
+                     f.Obligatorio("service_id"), Fecha(f.Obligatorio("date")), f.Obligatorio("exception_type")), opcional: true).Where(c => servicios.Contains(c.Item1)))
+            if (tipo == "1")
+            {
+                // Si ya circulaba, no es una excepción.
+                if (De(servicio).Add(dia)) anadidas.Add((servicio, dia));
+            }
             else De(servicio).Remove(dia);
 
-        return fechas;
+        return (fechas, anadidas);
     }
 
     private static IEnumerable<T> Tabla<T>(ZipArchive zip, string nombre, Func<Fila, T> convertir, bool opcional = false)

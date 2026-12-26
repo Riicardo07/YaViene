@@ -39,6 +39,8 @@ La hora de la cabecera del GTFS-RT es la de la petición. **No sirve para saber 
 
 Horarios: 48 líneas, 31.018 viajes, 1.115 paradas con servicio, vigencia hasta el 28-02-2027. Sin referencias rotas ni horas incoherentes. `calendar.txt` está vacío: todo va en `calendar_dates.txt`, algo válido en GTFS que el importador debe soportar. Falta `agency.txt`, que es obligatorio.
 
+El [CSV de líneas y paradas](https://datosabiertos.malaga.eu/recursos/transporte/EMT/EMTLineasYParadas/lineasyparadas.csv) tiene 9 paradas más: las de los buses turísticos (92 y 93) y las de la línea 91 al Jardín Botánico. No están en el GTFS, así que no hay horario que enseñar y la aplicación no las incluye (26-12-2026).
+
 Tiempo real:
 
 - Los 351 viajes vistos existen en el GTFS y circulaban ese día. No hace falta adivinar qué viaje hace cada bus.

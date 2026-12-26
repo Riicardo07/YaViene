@@ -1,4 +1,5 @@
 import { test, mock } from 'node:test';
+import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { entregarHorarios, responder } from './puente.js';
 
@@ -33,7 +34,7 @@ test('solo entrega los operadores conocidos', async () => {
 });
 
 test('entrega los horarios de GitHub, no los repite y, si falla, usa lo que tenga', async () => {
-  const pedir = (ahora, headers = {}) => entregarHorarios(new Request('https://x/horarios2.bin', { headers }), { ASSETS: { fetch: async () => new Response('respaldo') } }, ahora);
+  const pedir = (ahora, headers = {}) => entregarHorarios(new Request('https://x/horarios3.bin', { headers }), { ASSETS: { fetch: async () => new Response('respaldo') } }, ahora);
   respuesta = () => new Response('Not Found', { status: 404 });
   const respaldo = await pedir(1_000);
   assert.equal(await respaldo.text(), 'respaldo');
@@ -45,4 +46,10 @@ test('entrega los horarios de GitHub, no los repite y, si falla, usa lo que teng
 
   respuesta = () => new Response('', { status: 500 });
   assert.equal(await (await pedir(9_000_000)).text(), 'nuevos');
+});
+
+// Lo que no esté en esa lista lo contesta Cloudflare con la página de la aplicación, sin pasar por el puente.
+test('el tiempo real y los horarios pasan por el puente', () => {
+  const { assets } = JSON.parse(readFileSync(new URL('wrangler.jsonc', import.meta.url), 'utf8').replace(/^\s*\/\/.*$/gm, ''));
+  assert.deepEqual(assets.run_worker_first, ['/horarios3.bin', '/vivo/*']);
 });
