@@ -1,0 +1,34 @@
+@implements IAsyncDisposable
+@inject Estado Estado
+
+@if (fallo)
+{
+    <p class="tenue">El mapa de la ruta necesita conexión.</p>
+}
+<div class="mapa-ruta" hidden="@fallo" @ref="hueco"></div>
+
+@code {
+    [Parameter, EditorRequired] public Ruta Ruta { get; set; } = null!;
+
+    private ElementReference hueco;
+    private IJSObjectReference? mapa;
+    private bool fallo;
+
+    protected override async Task OnAfterRenderAsync(bool primera)
+    {
+        if (!primera) return;
+        var tramos = Ruta.Tramos.Select(t => new
+        {
+            Color = $"#{t.Color}",
+            Pie = t.APie,
+            Puntos = (t.APie ? [t.De, t.A] : t.Paradas.Select(p => p.Punto)).Select(p => new[] { p.Lon, p.Lat }),
+        });
+        try { mapa = await Estado.Js.InvokeAsync<IJSObjectReference?>("mapaDeRuta", hueco, tramos); }
+        catch (JSException) { fallo = true; StateHasChanged(); }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (mapa is not null) await mapa.InvokeVoidAsync("quitar");
+    }
+}

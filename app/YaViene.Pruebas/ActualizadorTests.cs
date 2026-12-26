@@ -34,7 +34,7 @@ public class ActualizadorTests
         var despues = Assert.Single(Archivo.Leer(Archivo.Escribir([antes])));
 
         Assert.Equal((antes.Operador, antes.Huella), (despues.Operador, despues.Huella));
-        Assert.Equal(antes.Paradas.Select(p => (p.Id, p.Nombre)), despues.Paradas.Select(p => (p.Id, p.Nombre)));
+        Assert.Equal(antes.Paradas.Select(p => (p.Id, p.Nombre, p.Codigo)), despues.Paradas.Select(p => (p.Id, p.Nombre, p.Codigo)));
         // Las coordenadas se guardan con menos decimales: como mucho se mueven un par de metros.
         Assert.All(antes.Paradas.Zip(despues.Paradas), p => Assert.True(p.First.Punto.MetrosHasta(p.Second.Punto) < 2));
         Assert.Equal(antes.Servicios, despues.Servicios);
@@ -42,6 +42,8 @@ public class ActualizadorTests
         Assert.Equal((a.Linea, a.Destino), (d.Linea, d.Destino));
         Assert.Equal(a.Pasos, d.Pasos);
         Assert.Equal(a.Viajes, d.Viajes);
+        Assert.Equal(antes.Codigos, despues.Codigos);
+        Assert.Equal(antes.Colores, despues.Colores);
     }
 
     [Fact]

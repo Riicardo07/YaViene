@@ -22,14 +22,18 @@ public static class Actualizador
                     // Renfe no publica el destino.
                     Destino: viaje.TripHeadsign != "" ? viaje.TripHeadsign : g.Stops[orden[^1].StopId].StopName,
                     Pasos: orden.Select(p => new PasoRelativo(numeroDeParada[p.StopId], p.StopSequence, p.ArrivalTime - inicio, p.DepartureTime - inicio)).ToArray(),
-                    Viaje: new Viaje(viaje.TripId, numeroDeServicio[viaje.ServiceId], inicio, viaje.BlockId));
+                    Viaje: new Viaje(numeroDeServicio[viaje.ServiceId], inicio),
+                    Codigo: new Codigo(viaje.TripId, viaje.BlockId));
             })
             .GroupBy(v => (v.Linea, v.Destino, string.Join('|', v.Pasos)))
-            .Select(r => new Recorrido(r.Key.Linea, r.Key.Destino, r.First().Pasos, [.. r.Select(v => v.Viaje).OrderBy(v => v.Id, StringComparer.Ordinal)]))
-            .OrderBy(r => r.Linea, StringComparer.Ordinal).ThenBy(r => r.Viajes[0].Id, StringComparer.Ordinal);
+            .Select(r => r.OrderBy(v => v.Codigo.Id, StringComparer.Ordinal).ToArray())
+            .OrderBy(r => r[0].Linea, StringComparer.Ordinal).ThenBy(r => r[0].Codigo.Id, StringComparer.Ordinal).ToArray();
 
-        return new(g.Operador.Id, g.Huella, [.. paradas.Select(s => new Parada(s.StopId, s.StopName, new(s.StopLat, s.StopLon)))],
-            [.. servicios.Select(s => g.FechasPorServicio[s].ToHashSet())], [.. recorridos]);
+        return new(g.Operador.Id, g.Huella, [.. paradas.Select(s => new Parada(s.StopId, s.StopName, new(s.StopLat, s.StopLon), s.StopCode))],
+            g.Routes.Values.DistinctBy(r => r.RouteShortName).ToDictionary(r => r.RouteShortName, r => r.RouteColor),
+            [.. servicios.Select(s => g.FechasPorServicio[s].ToHashSet())], 
+            [.. recorridos.Select(r => new Recorrido(r[0].Linea, r[0].Destino, r[0].Pasos, [.. r.Select(v => v.Viaje)]))],
+            () => [.. recorridos.Select(r => r.Select(v => v.Codigo).ToArray())]);
     }
 
     /// <summary>

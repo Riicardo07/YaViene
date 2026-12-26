@@ -3,22 +3,42 @@
 
 <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>YaViene</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>YaViene, el transporte de Málaga</title>
+    <meta name="description" content="Cuándo pasa tu autobús, metro o tren en Málaga, y cómo llegar a cualquier sitio." />
+    <meta name="theme-color" content="#0b5a85" />
     <base href="/" />
+    <script>
+        // Antes de pintar nada, para que no se vea un destello con otros colores.
+        window.aplicarAspecto = () => {
+            let a = {};
+            try { a = JSON.parse(localStorage.getItem('yaviene')) ?? {}; } catch { }
+            const noche = matchMedia('(prefers-color-scheme: dark)');
+            const modo = !a.modo || a.modo === 'auto' ? (noche.matches ? 'oscuro' : 'claro') : a.modo;
+            Object.assign(document.documentElement.dataset, { modo, color: a.color ?? 'mar', texto: a.texto ?? 'normal' });
+            document.querySelector('meta[name=theme-color]').content = getComputedStyle(document.documentElement).getPropertyValue('--marca').trim() || '#0b5a85';
+            noche.onchange = window.aplicarAspecto;
+        };
+        window.aplicarAspecto();
+        addEventListener('DOMContentLoaded', window.aplicarAspecto);
+    </script>
     <link rel="preload" id="webassembly" />
+    <link rel="preload" as="fetch" href="horarios2.bin" crossorigin="anonymous" />
     <link rel="stylesheet" href="css/app.css" />
-    <!-- If you add any scoped CSS files, uncomment the following to load them
-    <link href="YaViene.Web.styles.css" rel="stylesheet" /> -->
-    <link rel="icon" href="icon-192.png" />
     <link href="manifest.webmanifest" rel="manifest" />
+    <link rel="icon" href="icon-192.png" />
     <link rel="apple-touch-icon" sizes="512x512" href="icon-512.png" />
     <link rel="apple-touch-icon" sizes="192x192" href="icon-192.png" />
     <script type="importmap"></script>
 </head>
 
 <body>
-    <div id="app"><p role="status">Cargando YaViene…</p></div>
+    <div id="app">
+        <main>
+            <header class="portada"><h1>YaViene</h1></header>
+            <section><p role="status">Cargando…</p></section>
+        </main>
+    </div>
 
     <div id="blazor-error-ui">
         Algo ha fallado.

@@ -1,0 +1,92 @@
+@inject Estado Estado
+
+@* Un origen o un destino: una parada, una dirección, la ubicación o un sitio guardado. *@
+<div class="campo sitio">
+    <label for="@id">@Etiqueta</label>
+    <input id="@id" type="search" autocomplete="off" placeholder="@Ayuda" value="@texto" @oninput="Escribir" @onfocus="() => abierto = true" />
+    @if (abierto)
+    {
+        <ul class="sugerencias">
+            <li><button type="button" @onclick="UsarUbicacion"><Icono Nombre="ubicacion" /> Mi ubicación</button></li>
+            @if (texto == "" || Elegido is not null)
+            {
+                @foreach (var (nombre, sitio) in new[] { ("Casa", Estado.Ajustes.Casa), ("Trabajo o estudios", Estado.Ajustes.Trabajo) })
+                {
+                    if (sitio is not null)
+                    {
+                        <li><button type="button" @onclick="() => Elegir(sitio)"><span>@nombre<small>@sitio.Nombre</small></span></button></li>
+                    }
+                }
+            }
+            @foreach (var p in paradas)
+            {
+                <li><button type="button" @onclick="() => Elegir(new(p.Parada.Nombre, p.Parada.Punto.Lat, p.Parada.Punto.Lon))">
+                    <span class="poste @p.Operador">@(p.Parada.Codigo != "" ? p.Parada.Codigo : p.Operador == "metro" ? "Metro" : "Tren")</span> @p.Parada.Nombre
+                </button></li>
+            }
+            @foreach (var s in sitios)
+            {
+                <li><button type="button" @onclick="() => Elegir(new(s.Nombre, s.Lat, s.Lon))"><span>@s.Nombre<small>@s.Detalle</small></span></button></li>
+            }
+            @if (aviso is not null)
+            {
+                <li class="tenue">@aviso</li>
+            }
+            <li><button type="button" class="tenue" @onclick="() => abierto = false">Cerrar</button></li>
+        </ul>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Etiqueta { get; set; } = "";
+    [Parameter] public string Ayuda { get; set; } = "Calle, sitio, parada o número";
+    [Parameter] public Sitio? Elegido { get; set; }
+    [Parameter] public EventCallback<Sitio?> ElegidoChanged { get; set; }
+
+    private readonly string id = $"sitio-{Guid.NewGuid():N}";
+    private string texto = "";
+    private bool abierto;
+    private string? aviso;
+    private IReadOnlyList<ParadaEncontrada> paradas = [];
+    private SitioEncontrado[] sitios = [];
+
+    protected override void OnParametersSet()
+    {
+        if (Elegido is not null) texto = Elegido.Nombre;
+    }
+
+    private async Task Escribir(ChangeEventArgs e)
+    {
+        var escrito = texto = e.Value?.ToString() ?? "";
+        (abierto, aviso) = (true, null);
+        if (Elegido is not null) await ElegidoChanged.InvokeAsync(null);
+        if (escrito.Trim().Length < 2) { (paradas, sitios) = ([], []); return; }
+        paradas = BuscadorDeParadas.Buscar(Estado.Horarios!, escrito, null, Estado.Hoy, 4);
+        if (escrito.Trim().Length < 3) return;
+        // Espera a que la persona pare de escribir: Photon es gratis a cambio de no abusar.
+        await Task.Delay(400);
+        if (texto != escrito) return;
+        try
+        {
+            var encontrados = await Estado.Js.InvokeAsync<SitioEncontrado[]>("buscarSitios", escrito);
+            if (texto != escrito) return;
+            sitios = encontrados;
+            if (sitios.Length == 0 && paradas.Count == 0) aviso = "No hay resultados. Prueba con la calle o con una parada cercana.";
+        }
+        catch (JSException) { aviso = "Sin conexión con el buscador de direcciones. Puedes elegir una parada."; }
+    }
+
+    private async Task UsarUbicacion()
+    {
+        aviso = "Buscando tu ubicación…";
+        await Estado.Ubicar(pedir: true);
+        if (Estado.ErrorDeUbicacion is not null) aviso = Estado.ErrorDeUbicacion;
+        else await Elegir(new("Mi ubicación", Estado.Yo!.Lat, Estado.Yo.Lon));
+    }
+
+    private async Task Elegir(Sitio sitio)
+    {
+        (texto, abierto, aviso, paradas, sitios) = (sitio.Nombre, false, null, [], []);
+        await ElegidoChanged.InvokeAsync(sitio);
+    }
+}

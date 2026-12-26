@@ -1,0 +1,92 @@
+@page "/"
+@implements IDisposable
+@inject Estado Estado
+@inject NavigationManager Ir
+
+<PageTitle>YaViene, el transporte de Málaga</PageTitle>
+<header class="portada">
+    <h1>YaViene</h1>
+    <label for="buscar">Busca tu parada por nombre o por su número</label>
+    <input id="buscar" type="search" autocomplete="off" placeholder="Alameda, 103…" @bind="texto" @bind:event="oninput" @bind:after="Buscar" />
+</header>
+
+@if (texto.Trim() != "")
+{
+    <section>
+        <h2>Resultados</h2>
+        @foreach (var p in encontradas)
+        {
+            <FichaParada @key="(p.Operador, p.Parada.Id)" Parada="p" />
+        }
+        @if (encontradas.Count == 0)
+        {
+            <p>Ninguna parada se llama así ni tiene ese número. El número está en el poste de las paradas de la EMT.</p>
+        }
+    </section>
+}
+else
+{
+    <section>
+        <h2>Favoritas</h2>
+        @foreach (var p in favoritas)
+        {
+            <FichaParada @key="(p.Operador, p.Parada.Id)" Parada="p" ConSalidas />
+        }
+        @if (Estado.Ajustes.Favoritas.Count == 0)
+        {
+            <p class="tenue">Abre una parada y pulsa la estrella para tenerla siempre aquí.</p>
+        }
+    </section>
+    <section>
+        <h2>Cerca de ti</h2>
+        @if (Estado.Yo is null)
+        {
+            <button class="principal" disabled="@ubicando" @onclick="Ubicar"><Icono Nombre="ubicacion" /> @(ubicando ? "Buscando dónde estás…" : "Ver las paradas cercanas")</button>
+            <p class="tenue">@(Estado.ErrorDeUbicacion ?? "Tu ubicación se usa aquí, en tu móvil, y no se envía a ningún sitio.")</p>
+        }
+        @foreach (var p in cercanas)
+        {
+            <FichaParada @key="(p.Operador, p.Parada.Id)" Parada="p" ConSalidas />
+        }
+    </section>
+}
+
+@code {
+    private readonly PeriodicTimer reloj = new(TimeSpan.FromSeconds(10));
+    private string texto = "";
+    private bool ubicando;
+    private IReadOnlyList<ParadaEncontrada> encontradas = [], cercanas = [], favoritas = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        favoritas = [.. Estado.Ajustes.Favoritas.Select(f => BuscadorDeParadas.PorId(Estado.Horarios!, f.Operador, f.Id, Estado.Hoy)).OfType<ParadaEncontrada>()];
+        BuscarCercanas();
+        await Estado.Ubicar(pedir: false);
+        BuscarCercanas();
+        StateHasChanged();
+        do
+        {
+            await Estado.Refrescar(favoritas.Concat(cercanas).Select(p => p.Operador));
+            StateHasChanged();
+        } while (await reloj.WaitForNextTickAsync());
+    }
+
+    private void Buscar() => encontradas = BuscadorDeParadas.Buscar(Estado.Horarios!, texto, Estado.Yo, Estado.Hoy);
+
+    private async Task Ubicar()
+    {
+        ubicando = true;
+        await Estado.Ubicar(pedir: true);
+        ubicando = false;
+        BuscarCercanas();
+        StateHasChanged();
+        await Estado.Refrescar(cercanas.Select(p => p.Operador));
+    }
+
+    private void BuscarCercanas()
+    {
+        if (Estado.Yo is { } yo) cercanas = BuscadorDeParadas.Buscar(Estado.Horarios!, null, yo, Estado.Hoy, 6);
+    }
+
+    public void Dispose() => reloj.Dispose();
+}

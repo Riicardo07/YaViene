@@ -4,8 +4,8 @@
   "id": "./",
   "start_url": "./",
   "display": "standalone",
-  "background_color": "#ffffff",
-  "theme_color": "#03173d",
+  "background_color": "#e9eff3",
+  "theme_color": "#0b5a85",
   "prefer_related_applications": false,
   "icons": [
     {
