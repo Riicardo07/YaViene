@@ -1,0 +1,64 @@
+# Descarga cada día los horarios y los deja en la release «horarios», de donde los recoge el puente (decisión 008).
+# No usa ninguna clave guardada: solo el permiso temporal que GitHub crea para cada ejecución.
+name: Horarios
+
+on:
+  schedule:
+    - cron: '23 3 * * *' # en UTC: las 4:23 en Málaga en invierno y las 5:23 en verano
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: &codigo ['.github/workflows/horarios.yml', 'app/YaViene.Importador/**', 'app/YaViene.Nucleo/**']
+  pull_request: # descarga y comprueba, sin publicar
+    paths: *codigo
+
+permissions:
+  contents: write
+
+concurrency:
+  group: horarios-${{ github.ref }}
+
+jobs:
+  horarios:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      ARCHIVO: horarios2.bin
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      - name: Compilar
+        run: dotnet build app/YaViene.Importador
+
+      # Se descargan los tres horarios completos. El publicado solo sirve de respaldo si un operador falla.
+      - name: Descargar los horarios
+        id: horarios
+        run: |
+          codigo=$(curl -sSL --retry 5 -o "$ARCHIVO" -w '%{http_code}' "https://github.com/$GITHUB_REPOSITORY/releases/download/horarios/$ARCHIVO")
+          case $codigo in
+            200) cp "$ARCHIVO" antes.bin ;;
+            404) rm "$ARCHIVO"; echo 'No hay horarios publicados: se empieza de cero.' ;;
+            *) echo "No se pueden leer los horarios publicados: HTTP $codigo"; exit 1 ;;
+          esac
+          resultado=0
+          dotnet run --no-build --project app/YaViene.Importador -- "$ARCHIVO" || resultado=$?
+          # Con 1, algún operador ha fallado y los demás están al día: se publica y la tarea falla al final.
+          [ $resultado -le 1 ] || exit $resultado
+          # Empezando de cero no hay respaldo: sin los tres operadores no se publica.
+          [ $codigo = 200 ] || [ $resultado = 0 ]
+          echo "resultado=$resultado" >> "$GITHUB_OUTPUT"
+
+      - name: Publicar
+        if: github.event_name != 'pull_request'
+        run: |
+          if cmp -s antes.bin "$ARCHIVO"; then echo 'Sin cambios.'; exit 0; fi
+          gh release view horarios > /dev/null 2>&1 || gh release create horarios --latest=false \
+            --title 'Horarios' --notes 'Horarios de EMT, Metro y Cercanías que usa la aplicación. Se actualizan solos.'
+          gh release upload horarios "$ARCHIVO" --clobber
+
+      # Así GitHub manda un correo aunque los demás operadores se hayan actualizado.
+      - name: Fallar si algún operador ha fallado
+        run: exit ${{ steps.horarios.outputs.resultado }}

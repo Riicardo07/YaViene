@@ -2,7 +2,7 @@
 
 Transporte público de Málaga en tiempo real: llegadas, retrasos y rutas entre EMT, Metro, Cercanías y buses interurbanos.
 
-En desarrollo, sin publicar. Los cálculos se hacen en el móvil, sin servidor ([decisión 009](docs/decisiones/009-alojamiento.md)).
+En desarrollo. Hay una versión de prueba en https://yaviene.ricardo04172007.workers.dev. Los cálculos se hacen en el móvil, sin servidor ([decisión 009](docs/decisiones/009-alojamiento.md)).
 
 | Carpeta | Qué hay |
 |---|---|
@@ -36,4 +36,14 @@ Y abre http://localhost:8787. Qué significan «En vivo» y «Estimado», y cóm
 
 ## Pruebas
 
-`dotnet test` desde `app/`, y `npm test` desde `puente/` y `grabador/`.
+`dotnet test` desde `app/`, y `npm test` desde `puente/` y `grabador/`. GitHub Actions las pasa en cada PR.
+
+## Publicarla
+
+Tras los pasos de «Probarla en local», desde `puente/` y con la sesión de Cloudflare iniciada (`npx wrangler login`):
+
+```
+npx wrangler deploy
+```
+
+Los horarios se actualizan solos cada día ([decisión 008](docs/decisiones/008-actualizacion-de-horarios.md)).

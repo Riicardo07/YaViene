@@ -1,4 +1,4 @@
-// Entrega a la aplicación lo último que publica cada operador: sus servidores no dejan que lo lea una web.
+// Entrega a la aplicación lo que no puede leer por sí misma: el tiempo real de los operadores y los horarios de GitHub.
 const FUENTES = {
   emt: [
     'https://gtfs.emtmalaga.es/GTFSRTapi/api/tripupdate',
@@ -41,6 +41,40 @@ export async function responder(ruta, ahora = Date.now()) {
   });
 }
 
+const HORARIOS = '/horarios2.bin';
+const URL_HORARIOS = `https://github.com/Riicardo07/YaViene/releases/download/horarios${HORARIOS}`;
+const HORARIOS_MS = 10 * 60_000;
+let horarios;
+
+/** Los que deja cada día la tarea de GitHub (decisión 008). Si no responde, los que se publicaron con la aplicación. */
+export async function entregarHorarios(peticion, env, ahora = Date.now()) {
+  if (!(ahora - horarios?.hora < HORARIOS_MS)) {
+    try {
+      const r = await fetch(URL_HORARIOS, { signal: AbortSignal.timeout(LIMITE_MS) });
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      horarios = { hora: ahora, etag: r.headers.get('etag'), cuerpo: await r.arrayBuffer() };
+    } catch (error) {
+      console.error(`horarios: ${error}`);
+      // Unos de hace un rato siguen siendo mejores que los de la última publicación.
+      if (!horarios) {
+        const r = await env.ASSETS.fetch(peticion);
+        const respaldo = new Response(r.body, r);
+        respaldo.headers.set('x-respaldo', '1');
+        return respaldo;
+      }
+    }
+  }
+  const headers = { 'cache-control': 'public, max-age=0, must-revalidate' };
+  if (horarios.etag) headers.etag = horarios.etag;
+  // Cloudflare marca como débil (W/) la etiqueta de lo que comprime.
+  const tiene = peticion.headers.get('if-none-match')?.replace(/^W\//, '');
+  if (tiene && tiene === horarios.etag?.replace(/^W\//, '')) return new Response(null, { status: 304, headers });
+  return new Response(horarios.cuerpo, { headers: { ...headers, 'content-type': 'application/octet-stream' } });
+}
+
 export default {
-  fetch: (peticion) => responder(new URL(peticion.url).pathname),
+  fetch(peticion, env) {
+    const { pathname } = new URL(peticion.url);
+    return pathname === HORARIOS ? entregarHorarios(peticion, env) : responder(pathname);
+  },
 };
