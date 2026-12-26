@@ -1,18 +1,21 @@
 namespace YaViene.Nucleo;
 
 /// <summary>
-/// Precio del billete sencillo, en euros, comprobado el 25-12-2026 (docs/fuentes/tarifas.md).
+/// Precio del billete sencillo, en euros, comprobado el 26-12-2026 (docs/fuentes/tarifas.md).
 /// shortcut: escrito a mano; si cambia, hay que actualizarlo aquí. No incluye tarjetas, descuentos ni transbordos con tarjeta.
 /// </summary>
 public static class Tarifas
 {
     private const decimal Emt = 1.40m, EmtAeropuerto = 4.00m, Metro = 1.35m;
 
-    /// <summary>
-    /// Lo que cuesta como poco lo que no sabemos calcular: el interurbano más barato.
-    /// shortcut: el del Consorcio depende de las zonas, que no están en su GTFS; se pueden sacar de su API.
-    /// </summary>
-    public const decimal MinimoDesconocido = 1.60m;
+    /// <summary>El del Consorcio, según los saltos de una zona a otra. La tarea diaria avisa si deja de coincidir con su API.</summary>
+    public static readonly IReadOnlyList<decimal> Interurbano = [1.60m, 1.75m, 2.50m, 3.75m, 6.25m];
+
+    /// <summary>La M-168 es la búho, de verano.</summary>
+    private const decimal Buho = 3.50m;
+
+    /// <summary>Lo que cuesta como poco lo que no sabemos calcular.</summary>
+    public static decimal MinimoDesconocido => Interurbano[0];
 
     private static readonly Dictionary<string, int> ZonaDeCercanias = new()
     {
@@ -40,6 +43,12 @@ public static class Tarifas
                     foreach (var p in t.Paradas)
                         if (ZonaDeCercanias.TryGetValue(p.Id, out var zona)) zonas.Add(zona);
                         else return null;
+                    break;
+                case "consorcio":
+                    if (t.Linea == "M-168") total += Buho;
+                    // Cada bus se paga aparte: el transbordo solo rebaja con tarjeta.
+                    else if (t.Paradas[0].Zona is > 0 and var sube && t.Paradas[^1].Zona is > 0 and var baja) total += Interurbano[Math.Abs(sube - baja)];
+                    else return null;
                     break;
                 default: return null;
             }

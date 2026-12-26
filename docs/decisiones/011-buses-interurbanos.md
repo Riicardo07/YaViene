@@ -28,6 +28,10 @@ La lista calculada para 2026 coincide con las 12 fechas que publica el Consorcio
 
 Muchas líneas no dejan bajar al salir de Málaga ni subir al volver. El GTFS lo indica en `pickup_type` y `drop_off_type`, y la aplicación lo respeta en las salidas y en las rutas. Por eso el archivo de horarios pasa al formato 3.
 
+## Precio
+
+Depende de la zona donde se sube y donde se baja. El GTFS no la trae, así que la tarea diaria la pide a la API y la guarda en cada parada (formato 4). Si la API falla, se conservan las zonas del día anterior. Detalles en [tarifas](../fuentes/tarifas.md).
+
 ## Medido
 
 | | Antes | Con el Consorcio |
@@ -47,7 +51,6 @@ De las demás, la API no devuelve nada en dos (M-103 y M-122) y en el resto hay 
 ## Límites conocidos
 
 - Sin tiempo real: siempre *según horario*.
-- Sin precio. Depende de las zonas, que no están en el GTFS pero sí en la API.
 - No conoce las fiestas locales ni las vacaciones escolares.
 - Las paradas no tienen número: el GTFS no lo publica.
 

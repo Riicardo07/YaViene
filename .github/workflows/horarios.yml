@@ -23,7 +23,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
-      ARCHIVO: horarios3.bin
+      ARCHIVO: horarios4.bin
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v7

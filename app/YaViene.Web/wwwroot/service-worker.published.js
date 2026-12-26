@@ -64,7 +64,7 @@ async function onActivate(event) {
 }
 
 async function onFetch(event) {
-    if (new URL(event.request.url).pathname === '/horarios3.bin') return horarios(event);
+    if (new URL(event.request.url).pathname === '/horarios4.bin') return horarios(event);
     let cachedResponse = null;
     if (event.request.method === 'GET') {
         // For all navigation requests, try to serve index.html from cache,

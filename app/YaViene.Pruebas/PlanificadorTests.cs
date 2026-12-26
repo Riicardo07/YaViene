@@ -95,4 +95,17 @@ public class PlanificadorTests
         Assert.Equal(2.05m, Tarifas.Precio([Tren("54410", "54517"), Tren("54517", "54509")])); // de una línea a otra, por el centro
         Assert.Null(Tarifas.Precio([Tren("54517", "99999")]));
     }
+
+    [Fact]
+    public void El_precio_de_un_interurbano_depende_de_las_zonas_donde_se_sube_y_se_baja()
+    {
+        Tramo Bus(string linea, params int[] zonas) => new("consorcio", linea, "", "", [.. zonas.Select(z => new Parada("", "", En(0), "", z))], "", "", En(0), En(0), default, default);
+
+        Assert.Equal(1.60m, Tarifas.Precio([Bus("M-120", 2, 3, 2)])); // cruza otra zona, pero empieza y acaba en la misma
+        Assert.Equal(2.50m, Tarifas.Precio([Bus("M-113", 1, 2, 3)])); // Málaga y Fuengirola
+        Assert.Equal(6.25m, Tarifas.Precio([Bus("M-253", 5, 1)])); // Antequera y Málaga
+        Assert.Equal(4.10m, Tarifas.Precio([Bus("M-113", 1, 3), Bus("M-122", 3, 3)])); // dos billetes
+        Assert.Equal(3.50m, Tarifas.Precio([Bus("M-168", 1, 2)]));
+        Assert.Null(Tarifas.Precio([Bus("M-103", 2, 0)]));
+    }
 }
