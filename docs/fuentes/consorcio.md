@@ -37,7 +37,7 @@ Cómo se corrige todo esto está en la [decisión 011](../decisiones/011-buses-i
 - La longitud de «Dr. Roberto Olarra» solo ha perdido el signo menos.
 - La «V» al final del nombre marca las paradas de vuelta. La aplicación la quita.
 - A alguna parada de otra provincia le falta la posición.
-- La API tiene zonas y municipios, pero solo de 839 de las 1.329 paradas.
+- La lista general de paradas de la API solo tiene 839 de las 1.329. Preguntando línea a línea (`lineas/{id}/paradas`) aparecen las demás, con las zonas del 1 al 5 en vez de la A a la E. De la M-103 y la M-122 responde un error 400.
 
 ## Riesgos
 

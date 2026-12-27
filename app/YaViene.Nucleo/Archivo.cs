@@ -6,10 +6,10 @@ namespace YaViene.Nucleo;
 /// <summary>El archivo de horarios que descarga la aplicación.</summary>
 public static class Archivo
 {
-    private const int Formato = 3;
+    private const int Formato = 4;
 
     /// <summary>Lleva el formato: una aplicación antigua no debe recibir uno que no entiende.</summary>
-    public const string Nombre = "horarios3.bin";
+    public const string Nombre = "horarios4.bin";
 
     /// <param name="horarios">Los de un mismo operador, del más antiguo al más nuevo.</param>
     public static byte[] Escribir(IReadOnlyCollection<Horario> horarios)
@@ -22,7 +22,7 @@ public static class Archivo
             {
                 w.Write(h.Operador);
                 w.Write(h.Huella);
-                Lista(w, h.Paradas, p => { w.Write(p.Id); w.Write(p.Nombre); w.Write((float)p.Punto.Lat); w.Write((float)p.Punto.Lon); w.Write(p.Codigo); });
+                Lista(w, h.Paradas, p => { w.Write(p.Id); w.Write(p.Nombre); w.Write((float)p.Punto.Lat); w.Write((float)p.Punto.Lon); w.Write(p.Codigo); w.Write7BitEncodedInt(p.Zona); });
                 Lista(w, h.Colores, c => { w.Write(c.Key); w.Write(c.Value); });
                 Lista(w, h.Servicios, dias => Lista(w, [.. dias.Order()], d => w.Write7BitEncodedInt(d.DayNumber)));
                 Lista(w, h.Recorridos, r =>
@@ -59,7 +59,7 @@ public static class Archivo
         var r = new Lector(datos.ToArray(), 0);
         if (r.Numero() is var formato && formato != Formato) throw new InvalidDataException($"formato {formato} desconocido");
         return r.Lista(() => new Horario(r.Texto(), r.Texto(),
-            r.Lista(() => new Parada(r.Texto(), r.Texto(), new(r.Decimal(), r.Decimal()), r.Texto())),
+            r.Lista(() => new Parada(r.Texto(), r.Texto(), new(r.Decimal(), r.Decimal()), r.Texto(), r.Numero())),
             r.Lista(() => (r.Texto(), r.Texto())).ToDictionary(),
             r.Lista(() => r.Lista(() => DateOnly.FromDayNumber(r.Numero())).ToHashSet()),
             r.Lista(() =>

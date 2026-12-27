@@ -30,11 +30,11 @@ public class ActualizadorTests
     [Fact]
     public void El_archivo_conserva_todo_el_horario()
     {
-        var antes = Con(3, "20270108", "20270110");
+        var antes = Zonas.Poner(Con(3, "20270108", "20270110"), new Dictionary<string, int> { ["02"] = 3 });
         var despues = Assert.Single(Archivo.Leer(Archivo.Escribir([antes])));
 
         Assert.Equal((antes.Operador, antes.Huella), (despues.Operador, despues.Huella));
-        Assert.Equal(antes.Paradas.Select(p => (p.Id, p.Nombre, p.Codigo)), despues.Paradas.Select(p => (p.Id, p.Nombre, p.Codigo)));
+        Assert.Equal(antes.Paradas.Select(p => (p.Id, p.Nombre, p.Codigo, p.Zona)), despues.Paradas.Select(p => (p.Id, p.Nombre, p.Codigo, p.Zona)));
         // Las coordenadas se guardan con menos decimales: como mucho se mueven un par de metros.
         Assert.All(antes.Paradas.Zip(despues.Paradas), p => Assert.True(p.First.Punto.MetrosHasta(p.Second.Punto) < 2));
         Assert.Equal(antes.Servicios, despues.Servicios);

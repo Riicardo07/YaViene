@@ -54,6 +54,7 @@ async Task Actualizar(Operador operador)
     if (errores.Count > 0) return;
 
     var nuevo = Actualizador.Convertir(gtfs);
+    if (operador.EsConsorcio) nuevo = await ConZonas(operador, nuevo, gtfs.Routes.Keys);
     Console.WriteLine($"  del {nuevo.PrimerDia:dd-MM-yyyy} al {nuevo.UltimoDia:dd-MM-yyyy}");
     if (nuevo.UltimoDia < hoy.AddDays(7)) Problema(operador, $"el horario publicado acaba el {nuevo.UltimoDia:dd-MM-yyyy}");
     if (horarios.LastOrDefault(h => h.Operador == operador.Id)?.Huella == nuevo.Huella) return;
@@ -66,6 +67,25 @@ async Task Actualizar(Operador operador)
     horarios = Actualizador.Anadir(horarios, nuevo, hoy);
     cambia = true;
     Console.WriteLine("  Horario nuevo.");
+}
+
+async Task<Horario> ConZonas(Operador operador, Horario nuevo, IEnumerable<string> lineas)
+{
+    Dictionary<string, int> zonas;
+    try
+    {
+        zonas = await Zonas.Descargar(http, lineas);
+        if (await Zonas.CambioDeTarifas(http) is { } cambio) Problema(operador, cambio);
+    }
+    // Sin la API hay horario igual, con las zonas del que ya estaba publicado.
+    catch (InvalidDataException e)
+    {
+        Problema(operador, e.Message);
+        zonas = horarios.LastOrDefault(h => h.Operador == operador.Id)?.Paradas.Where(p => p.Zona > 0).ToDictionary(p => p.Id, p => p.Zona) ?? [];
+    }
+    nuevo = Zonas.Poner(nuevo, zonas);
+    Console.WriteLine($"  {nuevo.Paradas.Count(p => p.Zona > 0)} paradas con zona");
+    return nuevo;
 }
 
 void Problema(Operador operador, string texto)

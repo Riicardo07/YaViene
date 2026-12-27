@@ -1,7 +1,8 @@
 namespace YaViene.Nucleo;
 
 /// <param name="Codigo">El número que se lee en el poste de la EMT, distinto del <c>Id</c>. Vacío si el operador no lo usa.</param>
-public record Parada(string Id, string Nombre, Punto Punto, string Codigo);
+/// <param name="Zona">La de tarifas del Consorcio, del 1 al 5. Cero si no se conoce o no es suya.</param>
+public record Parada(string Id, string Nombre, Punto Punto, string Codigo, int Zona = 0);
 
 /// <summary>Un paso de un recorrido, en segundos desde que el viaje sale de su primera parada.</summary>
 /// <param name="Parada">Posición en <see cref="Horario.Paradas"/>.</param>
