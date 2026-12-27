@@ -46,7 +46,7 @@ Bases de datos gratuitas descartadas para los pasos por parada, unos 55 millones
 ## Decisión: opción A
 
 1. Una tarea de Cloudflare descarga cada minuto las posiciones y predicciones de EMT y Renfe, y las guarda comprimidas en los archivos de Neon, en Fráncfort. No las interpreta: así consume poca CPU y no pierde datos por un error nuestro.
-2. Un proceso diario aparte borra los originales de más de 30 días, calcula los pasos por parada y los guarda en archivos por columnas (Parquet), que se consultan con SQL. **Es el histórico, pero no una base de datos con servidor.**
+2. *(Cambia con la [012](012-cumplimiento.md): los pasos los calcula Cloudflare cada minuto.)* Un proceso diario aparte borra los originales de más de 30 días, calcula los pasos por parada y los guarda en archivos por columnas (Parquet), que se consultan con SQL. **Es el histórico, pero no una base de datos con servidor.**
 3. El resumen diario se guarda siempre, también en Parquet. La base de datos que use la app tendrá solo los horarios y el resumen agregado de los últimos 30 días. Se elige más adelante, junto con el backend.
 
 Ocupa unos 2 GB de los 5 disponibles. El proceso diario descarga unos 1,7 GB al mes de los 5 permitidos.

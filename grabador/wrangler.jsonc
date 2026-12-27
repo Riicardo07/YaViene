@@ -1,10 +1,12 @@
 {
   "name": "yaviene-grabador",
-  "main": "grabador.js",
+  "main": "worker.js",
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["nodejs_compat"],
   "workers_dev": false, // sin dirección pública: solo lo ejecuta el cron
   "preview_urls": false,
+  "durable_objects": { "bindings": [{ "name": "CONTADOR", "class_name": "Contador" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Contador"] }],
   "triggers": { "crons": ["* * * * *"] },
   "observability": { "enabled": true }
 }

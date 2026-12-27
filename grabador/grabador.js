@@ -43,8 +43,9 @@ async function descargar(url) {
   return { bytes, recibido: new Date() };
 }
 
-async function grabarFeed(fuente, feed, url, env, s3, esperas) {
+async function grabarFeed(fuente, feed, url, env, s3, esperas, descargados) {
   const { bytes, recibido } = await conReintentos(() => descargar(url), esperas);
+  descargados.push(bytes);
   // Nivel 1: ocupa un 15 % más que el normal, pero gasta un tercio de CPU (el límite gratuito es 10 ms).
   const body = gzipSync(bytes, { level: 1 });
   const huella = createHash('md5').update(body).digest('hex');
@@ -59,10 +60,22 @@ async function grabarFeed(fuente, feed, url, env, s3, esperas) {
   }, esperas);
 }
 
+/** Pasa lo descargado al contador (decisión 012). Si falla, la grabación sigue: con los originales se puede rehacer. */
+async function contar(fuente, descargados, env) {
+  try {
+    const mensajes = new Uint8Array(await new Blob(descargados).arrayBuffer());
+    const contador = env.CONTADOR.get(env.CONTADOR.idFromName('pasos'));
+    console.log(`${fuente}: ${JSON.stringify(await contador.apuntar(fuente, mensajes, Math.floor(Date.now() / 1000)))}`);
+  } catch (error) {
+    console.error(`${fuente}: contador: ${error}`);
+  }
+}
+
 async function grabarFuente(fuente, { feeds, aviso }, env, s3, esperas) {
   const nombres = Object.keys(feeds);
+  const descargados = [];
   const resultados = await Promise.allSettled(
-    nombres.map((feed) => grabarFeed(fuente, feed, feeds[feed], env, s3, esperas)),
+    nombres.map((feed) => grabarFeed(fuente, feed, feeds[feed], env, s3, esperas, descargados)),
   );
   let completa = true;
   resultados.forEach((r, i) => {
@@ -74,6 +87,8 @@ async function grabarFuente(fuente, { feeds, aviso }, env, s3, esperas) {
   if (completa) {
     await fetch(env[aviso], { signal: AbortSignal.timeout(LIMITE_MS) }).catch(() => console.error(`${fuente}: aviso no enviado`));
   }
+  // Con solo uno de los dos no se sabe qué vehículos respaldan las predicciones.
+  if (descargados.length === nombres.length) await contar(fuente, descargados, env);
 }
 
 // Se reutiliza entre ejecuciones porque guarda la clave de firma ya calculada.

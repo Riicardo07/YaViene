@@ -14,9 +14,12 @@ const md5 = (b) => createHash('md5').update(b).digest('hex');
 const bien = (p) => new Response(FEED, { headers: { etag: `"${md5(p.cuerpo)}"` } });
 const errorEmt = () => new Response('{"Message":"An error has occurred."}');
 
-let peticiones, responder;
+let peticiones, responder, contadas;
+ENV.CONTADOR = { idFromName: (n) => n, get: () => ({ apuntar: async (...a) => { contadas.push(a); } }) };
 beforeEach(() => {
   peticiones = [];
+  contadas = [];
+  mock.method(console, 'log', () => {});
   mock.method(console, 'error', () => {});
   mock.method(globalThis, 'fetch', async (entrada, init) => {
     const r = new Request(entrada, init);
@@ -69,4 +72,18 @@ test('si el almacén guarda otra cosa, reintenta y no avisa', async () => {
   await grabarMinuto(ENV, [0, 0]);
   assert.equal(a('/emt/posiciones/').length, 3);
   assert.deepEqual(a('aviso.test').map((p) => p.url), [ENV.AVISO_RENFE]);
+});
+
+test('pasa al contador los dos mensajes de cada fuente, aunque Neon falle', async () => {
+  responder = (p) => (p.metodo === 'PUT' ? new Response('', { status: 403 }) : bien(p));
+  await grabarMinuto(ENV, [0, 0]);
+  assert.deepEqual(contadas.map(([fuente, mensajes]) => [fuente, mensajes.length]).sort(), [['emt', 8], ['renfe', 8]]);
+});
+
+test('un fallo del contador no afecta a la grabación', async () => {
+  responder = bien;
+  const sinContador = { ...ENV, CONTADOR: { idFromName: () => { throw new Error('límite diario'); } } };
+  await grabarMinuto(sinContador, [0, 0]);
+  assert.equal(guardados().length, 4);
+  assert.equal(a('aviso.test').length, 2);
 });
