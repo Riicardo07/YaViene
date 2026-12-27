@@ -53,7 +53,7 @@ public class Estado(HttpClient http, IJSRuntime js)
     public async Task Arrancar()
     {
         Fallo = false;
-        var pedido = http.GetByteArrayAsync(Archivo.Nombre);
+        var pedido = PedirHorarios();
         modulo ??= await js.InvokeAsync<IJSInProcessObjectReference>("import", new Uri(http.BaseAddress!, "js/app.js").ToString());
         try
         {
@@ -62,6 +62,13 @@ public class Estado(HttpClient http, IJSRuntime js)
         catch (JsonException) { } // ajustes ilegibles: se empieza con los normales
         try { Horarios = Archivo.Leer(await pedido); }
         catch (Exception e) when (e is HttpRequestException or TaskCanceledException or InvalidDataException) { Fallo = true; }
+    }
+
+    /// <summary>Al superar las peticiones diarias gratuitas, Cloudflare rechaza las del puente, pero sirve sin límite los archivos publicados.</summary>
+    private async Task<byte[]> PedirHorarios()
+    {
+        try { return await http.GetByteArrayAsync(Archivo.Nombre); }
+        catch (HttpRequestException) { return await http.GetByteArrayAsync($"respaldo/{Archivo.Nombre}"); }
     }
 
     public void Guardar() => Js.InvokeVoid("guardar", JsonSerializer.Serialize(Ajustes, Json));

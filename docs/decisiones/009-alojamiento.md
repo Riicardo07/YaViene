@@ -28,7 +28,7 @@ Medido: los horarios completos de EMT, Metro y Cercanías ocupan **0,42 MB** com
 | **Puente** (Cloudflare Workers) | Entrega al móvil lo último de EMT y Renfe, que no permiten leerlo desde una web | 100.000 peticiones al día |
 | **Grabador** (Cloudflare y Neon) | Ya funciona | 5 GB de archivos |
 
-Con una petición cada 30 segundos, 100.000 al día son unas 10.000 personas mirando la app 5 minutos. Al superarlo, Cloudflare responde con un error en lugar de cobrar, y la aplicación seguiría con los horarios hasta el día siguiente.
+Con una petición cada 30 segundos, 100.000 al día son unas 10.000 personas mirando la app 5 minutos. Al superarlo, Cloudflare responde con un error en lugar de cobrar, y la aplicación sigue con los horarios hasta el día siguiente. Quien entre por primera vez ese día recibe los de la última publicación, que se sirven sin límite desde `respaldo/`.
 
 ## Consecuencias
 

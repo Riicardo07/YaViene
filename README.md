@@ -21,9 +21,11 @@ Hacen falta .NET 10 y Node. Desde `app/`:
 ```
 dotnet publish YaViene.Web -c Release -o publicado
 dotnet run --project YaViene.Importador -- publicado/wwwroot/horarios4.bin
+mkdir publicado/wwwroot/respaldo
+cp publicado/wwwroot/horarios4.bin publicado/wwwroot/respaldo/
 ```
 
-La segunda orden descarga los horarios de hoy. Qué comprueba antes de aceptarlos está en la [decisión 008](docs/decisiones/008-actualizacion-de-horarios.md).
+La segunda orden descarga los horarios de hoy. La copia de `respaldo/` es la que se sirve si se agotan las peticiones diarias gratuitas. Qué comprueba antes de aceptarlos está en la [decisión 008](docs/decisiones/008-actualizacion-de-horarios.md).
 
 Desde `puente/`:
 
