@@ -10,6 +10,10 @@
 {
     <p class="mapa-aviso aviso">El mapa necesita conexión. Mientras tanto puedes <a href="">buscar tu parada</a>.</p>
 }
+else if (sinFondo)
+{
+    <p class="mapa-aviso aviso">Ahora no llegan las calles del mapa. Las paradas están en su sitio y puedes pulsarlas.</p>
+}
 <ul class="leyenda">
     <li class="emt">EMT</li>
     <li class="metro">Metro</li>
@@ -46,6 +50,7 @@
     private ParadaEncontrada? parada;
     private Sitio? punto;
     private bool fallo;
+    private bool sinFondo;
 
     private record ParadaDelMapa(string Operador, string Id, string Nombre, double Lat, double Lon);
 
@@ -58,6 +63,7 @@
             .SelectMany(h => h.Paradas.Where((_, i) => h.Pasan.Contains(i)).Select(p => new ParadaDelMapa(h.Operador, p.Id, p.Nombre, p.Punto.Lat, p.Punto.Lon)));
         try { mapa = await Estado.Js.InvokeAsync<IJSObjectReference?>("mapaDeParadas", hueco, yo, paradas, new { Lat = 36.7196, Lon = -4.4214, Zoom = 13.5 }); }
         catch (JSException) { fallo = true; }
+        if (mapa is not null) sinFondo = await mapa.GetValueAsync<bool>("sinFondo");
         await Centrar(false);
         StateHasChanged();
     }

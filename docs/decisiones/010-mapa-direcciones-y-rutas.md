@@ -15,7 +15,7 @@ La aplicación necesita un mapa con todas las paradas, buscar sitios por su nomb
 | **Google Maps, Mapbox** | Más detalle | Piden tarjeta y pueden cobrar |
 | **Servidores de OpenStreetMap** | Datos iguales | Sus normas no permiten este uso |
 
-Si OpenFreeMap falla, el resto de la aplicación sigue funcionando. MapLibre (BSD-3) se sirve desde nuestro sitio y solo se descarga al abrir un mapa.
+Si OpenFreeMap falla, el mapa se queda sin calles, pero conserva las paradas y el dibujo de las rutas. MapLibre (BSD-3) se sirve desde nuestro sitio y solo se descarga al abrir un mapa.
 
 ## Direcciones: Photon
 

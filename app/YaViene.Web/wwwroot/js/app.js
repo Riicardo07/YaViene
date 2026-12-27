@@ -52,11 +52,22 @@ const token = (nombre) => getComputedStyle(document.documentElement).getProperty
 const punto = (lat, lon, properties = {}) => ({ type: 'Feature', properties, geometry: { type: 'Point', coordinates: [lon, lat] } });
 const coleccion = (features) => ({ type: 'FeatureCollection', features });
 
+/** Las calles las pone OpenFreeMap. Si no responde, un fondo liso: las paradas y las rutas son nuestras y se dibujan igual. */
+async function fondo() {
+  try {
+    const r = await fetch(`https://tiles.openfreemap.org/styles/${oscuro() ? 'dark' : 'positron'}`, { signal: AbortSignal.timeout(6000) });
+    if (!r.ok) throw new Error(`OpenFreeMap: HTTP ${r.status}`);
+    return await r.json();
+  } catch {
+    return { version: 8, sources: {}, layers: [{ id: 'liso', type: 'background', paint: { 'background-color': token('--fondo') } }] };
+  }
+}
+
 async function nuevoMapa(elemento, opciones) {
-  const { Map: Mapa, NavigationControl } = await cargarMapa();
+  const [{ Map: Mapa, NavigationControl }, style] = await Promise.all([cargarMapa(), fondo()]);
   const mapa = new Mapa({
     container: elemento,
-    style: `https://tiles.openfreemap.org/styles/${oscuro() ? 'dark' : 'positron'}`,
+    style,
     attributionControl: { compact: true },
     dragRotate: false,
     pitchWithRotate: false,
@@ -89,7 +100,8 @@ export async function mapaDeParadas(elemento, pagina, paradas, centro) {
       'circle-radius': ['interpolate', ['linear'], ['zoom'], 10, ['case', pequena, 1.5, 4], 14, ['case', pequena, 5, 9], 17, ['case', pequena, 10, 14]],
     },
   });
-  mapa.addLayer({
+  const sinFondo = !mapa.getStyle().glyphs; // las letras también son de OpenFreeMap
+  if (!sinFondo) mapa.addLayer({
     id: 'nombres', type: 'symbol', source: 'paradas', minzoom: 12,
     filter: ['step', ['zoom'], ['!', pequena], 15, true],
     layout: { 'text-field': ['get', 'nombre'], 'text-font': ['Noto Sans Regular'], 'text-size': 12, 'text-offset': [0, 1.2], 'text-anchor': 'top', 'text-max-width': 9 },
@@ -117,6 +129,7 @@ export async function mapaDeParadas(elemento, pagina, paradas, centro) {
     }
   });
   return {
+    sinFondo,
     irA(lat, lon) {
       yo?.remove();
       const e = Object.assign(document.createElement('div'), { className: 'yo' });
